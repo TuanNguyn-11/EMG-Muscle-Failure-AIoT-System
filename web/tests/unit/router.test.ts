@@ -22,6 +22,8 @@ describe('resolve', () => {
   it('khách: xem được giới thiệu, hướng dẫn, đăng nhập; trang khác chuyển sang đăng nhập kèm next', () => {
     expect(resolve('#/about', guest)).toEqual({ page: 'about' });
     expect(resolve('#/guide', guest)).toEqual({ page: 'guide' });
+    expect(resolve('#/reset', guest)).toEqual({ page: 'reset' });
+    expect(resolve('#/reset', pending)).toEqual({ page: 'reset' });
     expect(resolve('#/login', guest)).toEqual({ page: 'login' });
     expect(resolve('#/monitor', guest)).toEqual({ redirect: '#/login?next=monitor' });
     expect(resolve('', guest)).toEqual({ redirect: '#/about' });

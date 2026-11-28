@@ -106,7 +106,7 @@ Lệnh chạy từ thư mục `web/`. Mọi task phải giữ `npm test` và `np
 - [x] **T18: HLV** — M — *xong 2026-11-28: `coach.ts`, `studentsPage.ts`; mã HLV, liên kết/bỏ liên kết, tab Học viên, xem Lịch sử/Mục tiêu qua `?u=`, nhận xét, Giám sát báo ai đang dùng thiết bị; đăng xuất tải lại trang* — mã HLV, tab Học viên, xem lịch sử/giám sát, ghi nhận xét, đặt mục tiêu. Deps: T13, T15, T17
 - [x] **T19: Trang chủ** — S — *xong 2026-11-28: `stats.ts` (5 test), `homePage.ts`; thiết bị, 4 ô tuần này, buổi gần nhất + lời khuyên, cột khối lượng 8 tuần* — tóm tắt tuần, chuỗi ngày, bắt đầu nhanh, biểu đồ tiến bộ. Deps: T15
 - [x] **T20: Hướng dẫn sử dụng + Giới thiệu** — S — *xong 2026-11-28: 9 mục + câu hỏi thường gặp; mục lục cuộn không đổi hash*. Deps: T11
-- [ ] **T21: Deploy** — S — rules + hosting lên `emg-muscle-failure`; bật miền cho Google sign-in. Deps: tất cả
+- [x] **T21: Deploy** — S — *xong 2026-11-28: rules + hosting lên https://emg-muscle-failure.web.app (đọc ẩn danh bị chặn ở mọi nhánh). Còn: Action URL email đặt lại mật khẩu, tài khoản thiết bị trong `config/deviceUids` (cùng F1)* — rules + hosting lên `emg-muscle-failure`; bật miền cho Google sign-in. Deps: tất cả
 - [ ] **F1 (firmware, ngoài web):** đọc `devices/{id}/command`, ghi `ack`, gắn `setId` vào `live`.
 
 ### Checkpoint E

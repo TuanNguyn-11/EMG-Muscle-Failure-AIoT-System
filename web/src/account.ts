@@ -25,7 +25,9 @@ export async function register(name: string, email: string, password: string, ro
 
 export const login = (email: string, password: string) => signInWithEmailAndPassword(auth, email.trim(), password);
 export const loginWithGoogle = () => signInWithPopup(auth, new GoogleAuthProvider());
-export const resetPassword = (email: string) => sendPasswordResetEmail(auth, email.trim());
+// url = "Continue" trên trang đặt lại mật khẩu của Firebase ⇒ quay về Đăng nhập (dùng khi chưa đặt được Action URL riêng)
+export const resetPassword = (email: string) =>
+  sendPasswordResetEmail(auth, email.trim(), { url: `${location.origin}/#/login`, handleCodeInApp: false });
 /** Đăng xuất rồi tải lại trang: mọi listener/biến của phiên cũ bị xoá sạch (luật đã chặn đọc sau khi đăng xuất). */
 export async function logout() {
   await signOut(auth);
@@ -47,6 +49,9 @@ const MESSAGES: Record<string, string> = {
   'auth/popup-closed-by-user': 'Bạn đã đóng cửa sổ đăng nhập Google.',
   'auth/popup-blocked': 'Trình duyệt chặn cửa sổ Google. Hãy cho phép popup rồi thử lại.',
   'auth/account-exists-with-different-credential': 'Email này đã đăng ký bằng mật khẩu. Hãy đăng nhập bằng email.',
+  'auth/expired-action-code': 'Liên kết đã hết hạn. Về trang Đăng nhập và bấm "Quên mật khẩu?" để nhận liên kết mới.',
+  'auth/invalid-action-code': 'Liên kết không hợp lệ hoặc đã được dùng. Về trang Đăng nhập để nhận liên kết mới.',
+  'auth/user-disabled': 'Tài khoản này đã bị khoá.',
   PERMISSION_DENIED: 'Không có quyền truy cập dữ liệu này.',
 };
 

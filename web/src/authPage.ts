@@ -88,7 +88,7 @@ export function initAuthPages() {
     if (!email.value.trim()) return fail('Nhập email ở trên rồi bấm lại "Quên mật khẩu?".', email);
     void busy($('forgot') as HTMLButtonElement, async () => {
       await resetPassword(email.value);
-      show(info, `Đã gửi email đặt lại mật khẩu tới ${email.value.trim()}. Kiểm tra hộp thư (cả mục Spam).`);
+      show(info, `Nếu ${email.value.trim()} đã đăng ký, bạn sẽ nhận email có liên kết đặt lại mật khẩu (hiệu lực 1 giờ). Kiểm tra cả mục Spam.`);
     });
   });
 

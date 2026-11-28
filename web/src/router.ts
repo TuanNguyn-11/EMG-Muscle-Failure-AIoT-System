@@ -8,10 +8,10 @@ export type Session =
   | { state: 'user'; role: Role };
 
 export type Page =
-  | 'loading' | 'about' | 'guide' | 'login' | 'onboarding'
+  | 'loading' | 'about' | 'guide' | 'login' | 'onboarding' | 'reset'
   | 'home' | 'monitor' | 'history' | 'goals' | 'students' | 'settings';
 
-const PUBLIC: Page[] = ['about', 'guide'];
+const PUBLIC: Page[] = ['about', 'guide', 'reset']; // reset: mở từ link email, có thể chưa đăng nhập
 const GUEST_ONLY: Page[] = ['login'];
 const MEMBER: Page[] = ['home', 'monitor', 'history', 'goals', 'settings'];
 const COACH_ONLY: Page[] = ['students'];

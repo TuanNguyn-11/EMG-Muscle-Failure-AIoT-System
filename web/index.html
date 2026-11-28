@@ -78,6 +78,13 @@
         </form>
       </dialog>
 
+      <dialog id="failure-dialog" class="failure-dialog" aria-labelledby="fd-title" aria-describedby="fd-detail">
+        <button id="fd-end" class="btn fd-end" type="button">Kết thúc set</button>
+        <h2 id="fd-title" class="fd-title">Đã thất bại cơ</h2>
+        <p id="fd-detail" class="fd-detail"></p>
+        <button id="fd-continue" class="fd-continue" type="button">Tập tiếp</button>
+      </dialog>
+
       <div class="stats">
         <div id="ai-banner" class="card stat ai-tile" data-state="idle" role="status" aria-atomic="true">
           <span class="ai-icon" aria-hidden="true">
@@ -308,6 +315,23 @@
         <div class="divider"><span>hoặc</span></div>
         <button id="google" class="btn btn-google btn-block" type="button"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Tiếp tục với Google</button>
       </div>
+    </main>
+
+    <main class="page page-auth" data-page="reset" hidden>
+      <form id="rs-form" class="card auth-card" novalidate>
+        <h2 class="page-title" tabindex="-1">Đặt lại mật khẩu</h2>
+        <p id="rs-status" class="muted" role="status">Đang kiểm tra liên kết…</p>
+        <div id="rs-fields" class="rs-fields" hidden>
+          <!-- ô email ẩn để trình quản lý mật khẩu biết mật khẩu mới thuộc tài khoản nào -->
+          <input id="rs-email" type="email" autocomplete="username" hidden readonly />
+          <div class="field"><label for="rs-pass">Mật khẩu mới</label><input id="rs-pass" type="password" autocomplete="new-password" aria-describedby="rs-hint" /><p id="rs-hint" class="hint">Ít nhất 6 ký tự.</p></div>
+          <div class="field"><label for="rs-pass2">Nhập lại mật khẩu mới</label><input id="rs-pass2" type="password" autocomplete="new-password" /></div>
+          <p class="form-error" role="alert" hidden></p>
+          <button class="btn btn-fake btn-block" type="submit">Đổi mật khẩu</button>
+        </div>
+        <a id="rs-login" class="btn btn-fake btn-block" href="#/login" hidden>Đăng nhập</a>
+        <a id="rs-again" class="link-btn" href="#/login" hidden>Về trang Đăng nhập để gửi lại email</a>
+      </form>
     </main>
 
     <main class="page page-auth" data-page="onboarding" hidden>

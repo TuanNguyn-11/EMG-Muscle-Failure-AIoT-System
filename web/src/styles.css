@@ -532,3 +532,20 @@ kbd { padding: 1px 6px; border: 1px solid var(--color-border); border-bottom-wid
   .guide-dl { grid-template-columns: 1fr; gap: 2px; }
   .guide-dl dd { margin-bottom: 8px; }
 }
+.rs-fields { display: flex; flex-direction: column; gap: 14px; }
+
+/* ================= Thông báo thất bại cơ ================= */
+/* Màu đỏ theo yêu cầu người dùng (thay quy ước cũ: thất bại cơ = cam). */
+.failure-dialog { width: min(460px, calc(100vw - 32px)); padding: 24px 26px 18px; border: 0; border-radius: var(--radius-lg); background: #C81E1E; color: var(--color-white); box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35); text-align: center; }
+/* phía sau hộp thoại: làm xám toàn bộ giao diện */
+.failure-dialog::backdrop { background: rgba(11, 30, 58, 0.2); backdrop-filter: grayscale(1) brightness(0.85); -webkit-backdrop-filter: grayscale(1) brightness(0.85); }
+.failure-dialog[open] { animation: fd-in 220ms var(--ease); }
+@keyframes fd-in { from { transform: scale(0.94); opacity: 0; } }
+.fd-end { width: 100%; min-height: 52px; font-size: 18px; background: var(--color-white); color: #C81E1E; border-color: var(--color-white); }
+.fd-end:hover { background: #FFF1F1; }
+.fd-end:focus-visible { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.6); }
+.fd-title { margin: 18px 0 6px; font-size: 34px; font-weight: 800; letter-spacing: 0.01em; }
+.fd-detail { margin: 0 0 12px; font-size: 15px; opacity: 0.95; }
+.fd-continue { background: none; border: 0; color: var(--color-white); font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 6px 10px; min-height: 36px; }
+.fd-continue:focus-visible { outline: 2px solid var(--color-white); outline-offset: 2px; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { .failure-dialog[open] { animation: none; } }

@@ -4,6 +4,7 @@ import { initAuthPages } from './authPage';
 import { showGoals } from './goalsPage';
 import { showHistory } from './history';
 import { showHome } from './homePage';
+import { routeActionLink, showReset } from './resetPage';
 import { showSettings } from './settings';
 import { navItems, parseHash, resolve, type Page } from './router';
 import { getProfile, getSession, getUser, onSessionChange } from './session';
@@ -16,7 +17,7 @@ const userMenu = $('user-menu');
 const loginLink = $<HTMLAnchorElement>('login-link');
 
 const TITLES: Record<Page, string> = {
-  loading: 'Đang tải', about: 'Giới thiệu', guide: 'Hướng dẫn sử dụng', login: 'Đăng nhập', onboarding: 'Hoàn tất hồ sơ',
+  loading: 'Đang tải', about: 'Giới thiệu', guide: 'Hướng dẫn sử dụng', login: 'Đăng nhập', onboarding: 'Hoàn tất hồ sơ', reset: 'Đặt lại mật khẩu',
   home: 'Trang chủ', monitor: 'Giám sát', history: 'Lịch sử', goals: 'Mục tiêu', students: 'Học viên', settings: 'Cài đặt',
 };
 
@@ -52,6 +53,7 @@ function render() {
   if (page === 'goals') showGoals(viewing);
   if (page === 'students') showStudents();
   if (page === 'home') showHome();
+  if (page === 'reset') showReset();
   if (page === 'settings' && shown !== 'settings') showSettings(); // chỉ khi mới mở tab: không ghi đè chữ đang gõ
 
   nav.replaceChildren(
@@ -94,4 +96,5 @@ document.querySelector('.guide-toc')!.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 onSessionChange(render);
 initAuthPages();
+routeActionLink(); // link "đặt lại mật khẩu" trong email mở web với ?mode=resetPassword
 render();
