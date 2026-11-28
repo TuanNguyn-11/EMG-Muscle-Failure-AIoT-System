@@ -164,7 +164,20 @@ export function initWorkoutUi(live: LiveHooks) {
   });
   btnNext.addEventListener('click', askWeight);
 
+  // ---- Thông báo thất bại cơ: nền đỏ, giao diện phía sau xám (::backdrop), còi hú ----
+  const failDlg = $<HTMLDialogElement>('failure-dialog');
+  let stopSiren: (() => void) | undefined;
+  const closeFailure = () => {
+    stopSiren?.();
+    stopSiren = undefined;
+    if (failDlg.open) failDlg.close();
+  };
+  $('fd-end').addEventListener('click', () => btnEndSet.click());
+  $('fd-continue').addEventListener('click', closeFailure);
+  failDlg.addEventListener('cancel', closeFailure); // phím Esc = Tập tiếp
+
   async function finishSet(): Promise<SetResult[]> {
+    closeFailure();
     if (state.kind !== 'active') return state.kind === 'resting' ? state.sets : [];
     const { wid, fake, cur } = state;
     const r = live.endSet();
@@ -220,26 +233,42 @@ export function initWorkoutUi(live: LiveHooks) {
       if (state.kind !== 'active' || failureShown) return;
       failureShown = true;
       showAlert('Đã tới thất bại cơ — nên kết thúc set.');
-      if (getProfile()?.prefs?.sound !== false) beep();
+      const c = state.cur;
+      const total = document.getElementById('rep-total')?.textContent ?? '0';
+      const good = document.getElementById('rep-good')?.textContent ?? '0';
+      $('fd-detail').textContent = `Set ${c.no} · ${fromKg(c.weightKg, unit())} ${unit()} · ${total} rep (${good} chuẩn). Nên dừng set để nghỉ.`;
+      failDlg.showModal();
+      $('fd-end').focus(); // Enter/Space = Kết thúc set ngay
+      if (getProfile()?.prefs?.sound !== false) stopSiren = siren();
     },
     refresh: render,
   };
 }
 
-/** Tiếng bíp ngắn, không cần file âm thanh. */
-function beep() {
+/** Còi hú lên xuống (~3 s), không cần file âm thanh. Trả về hàm dừng sớm. */
+function siren(): () => void {
   try {
     const ctx = new AudioContext();
     const osc = ctx.createOscillator(), gain = ctx.createGain();
-    osc.frequency.value = 880;
-    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.5);
+    osc.type = 'sawtooth';
+    const t0 = ctx.currentTime, WAILS = 3, PERIOD = 1; // 3 lần hú, mỗi lần 1 s: 650 → 1300 → 650 Hz
+    osc.frequency.setValueAtTime(650, t0);
+    for (let i = 0; i < WAILS; i++) {
+      osc.frequency.linearRampToValueAtTime(1300, t0 + i * PERIOD + PERIOD / 2);
+      osc.frequency.linearRampToValueAtTime(650, t0 + (i + 1) * PERIOD);
+    }
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(0.18, t0 + 0.05);
+    gain.gain.setValueAtTime(0.18, t0 + WAILS * PERIOD - 0.1);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + WAILS * PERIOD);
     osc.connect(gain).connect(ctx.destination);
     osc.start();
-    osc.stop(ctx.currentTime + 0.5);
+    osc.stop(t0 + WAILS * PERIOD);
     osc.onended = () => void ctx.close();
+    return () => {
+      try { osc.stop(); } catch { /* đã dừng */ }
+    };
   } catch {
-    /* trình duyệt chặn âm thanh: vẫn còn thông báo chữ */
+    return () => undefined; // trình duyệt chặn âm thanh: vẫn còn thông báo chữ
   }
 }
