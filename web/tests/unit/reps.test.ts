@@ -46,3 +46,16 @@ describe('repPeak', () => {
     expect(repPeak(fail + 100, P)).toBeCloseTo(P.maxAngle * 0.5);
   });
 });
+
+describe('RepCounter: ngưỡng từ Cài đặt', () => {
+  it('ngưỡng chuẩn 100° biến lần gập 110° thành chuẩn', () => {
+    const c = new RepCounter({ min: 45, good: 100 });
+    expect(feed(c, [0, 60, 110, 60, 10])).toEqual(['good']);
+  });
+  it('ngưỡng tối thiểu 60° bỏ qua lần gập 55°; vùng nghỉ theo sau ngưỡng', () => {
+    const c = new RepCounter({ min: 60, good: 120 });
+    expect(feed(c, [0, 55, 20, 0])).toEqual([]);
+    c.setThresholds({ min: 35, good: 120 }); // vùng nghỉ = 25°
+    expect(feed(c, [0, 40, 28, 24])).toEqual(['bad']);
+  });
+});
