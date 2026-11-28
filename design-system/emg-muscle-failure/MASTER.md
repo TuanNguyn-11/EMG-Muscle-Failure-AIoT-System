@@ -212,3 +212,7 @@ Breakpoint: 375 · 768 · 1024 · 1440. Mobile-first; không cuộn ngang; khôn
 - Nút đổi nhãn theo trạng thái (Fake/Dừng Fake, Tạm dừng/Tiếp tục) **không** kèm `aria-pressed`; kiểu dáng dựa vào `data-on`.
 - Vùng chạm ≥ 44px trên màn cảm ứng; chữ nhỏ nhất 12px (kể cả số trên trục biểu đồ).
 - Màn ≤ 400px: tiêu đề rút còn "EMG"; desktop thấp (< 828px) cho trang cuộn thay vì ép biểu đồ dưới 100px.
+
+## Thông báo thất bại cơ (2026-11-28, theo yêu cầu người dùng)
+- Trong lúc tập một set, khi AI chốt thất bại cơ: hộp thoại **nền đỏ #C81E1E, chữ trắng** "Đã thất bại cơ", nút trắng **Kết thúc set** ở trên cùng, nút phụ "Tập tiếp" (Esc); phía sau làm xám (`::backdrop` grayscale) + còi hú ~3 s (tắt được bằng Âm báo).
+- Đây là ngoại lệ có chủ đích với quy ước cũ "đỏ chỉ cho mức gồng, thất bại cơ dùng cam": ô Nhận định AI vẫn cam; chỉ hộp cảnh báo là đỏ.

@@ -58,13 +58,13 @@ Lệnh chạy từ thư mục `web/`. Mọi task phải giữ `npm test` và `np
 
 ## Phase 3: History
 
-- [ ] **T8: Danh sách phiên** — S
+- [~] **T8: Danh sách phiên** — S — *thay bằng T15 (v2)*
   - Acceptance: `session.html` không có `id` → danh sách phiên mới nhất trước (thời điểm, thời lượng, có/không thất bại cơ); bấm vào mở phát lại.
   - Verify: kiểm tay sau 2–3 lần chạy simulator.
   - Files: `web/session.html`, `web/src/history.ts`
   - Deps: T1
 
-- [ ] **T9: Phát lại phiên** — M
+- [~] **T9: Phát lại phiên** — M — *bỏ (v2: lịch sử chỉ lưu số liệu)*
   - Acceptance: tải processed + raw của phiên; play/pause/tua; biểu đồ + 3D đồng bộ theo timeline; mốc `failureAtMs` trên trục thời gian.
   - Verify: `npm test` (hàm timeline: chọn mẫu theo thời điểm), kiểm tay phiên 10 phút.
   - Files: `web/src/history.ts`, `web/src/timeline.ts`, `web/tests/timeline.test.ts`
@@ -75,7 +75,7 @@ Lệnh chạy từ thư mục `web/`. Mọi task phải giữ `npm test` và `np
 
 ## Phase 4: Deploy
 
-- [ ] **T10: Deploy** — S, cần người dùng tạo Firebase project
+- [~] **T10: Deploy** — S — *gộp vào T21 (v2); project `emg-muscle-failure` đã tạo, web config đã gắn*
   - Acceptance: hosting + rules deploy thành công; tài khoản thiết bị tạo trong Firebase Auth; README hướng dẫn chạy; kiểm lại giới hạn gói Spark.
   - Verify: mở URL hosting trên điện thoại, chạy simulator trỏ vào project thật.
   - Files: `web/.firebaserc`, `README.md`
@@ -83,3 +83,31 @@ Lệnh chạy từ thư mục `web/`. Mọi task phải giữ `npm test` và `np
 
 ### Checkpoint D
 - [ ] SPEC success criteria đạt (trừ #5 chờ firmware)
+
+## Phase 5: v2 — tài khoản, set tập, lịch sử, HLV ([docs/SPEC-v2.md](../docs/SPEC-v2.md))
+
+- [x] **T11: Khung SPA + điều hướng** — M — *xong 2026-11-28: `router.ts` (có test), `app.ts`; Giám sát nạp lười khi mở tab*
+  - Acceptance: hash router; thanh tab theo vai trò; trang Giám sát hiện tại chuyển thành một route không đổi hành vi; trang Giới thiệu + Hướng dẫn cho khách.
+  - Files: `web/src/app.ts`, `web/src/router.ts`, `web/src/pages/*`, `web/index.html`
+- [x] **T12: Đăng nhập / đăng ký / Google** — M — *xong 2026-11-28; Google popup chưa thử được trong khung trình duyệt của app (cần Chrome thật); rules `users/{uid}` + 4 test đã làm sớm (phần của T13)*
+  - Acceptance: email+mật khẩu, Google popup, quên mật khẩu; đăng ký chọn vai trò; tạo `users/{uid}/profile`; chặn route khi chưa đăng nhập; chạy trên auth emulator.
+  - Deps: T11
+- [x] **T13: Quy tắc bảo mật v2 + test** — M — *xong 2026-11-28: 32 test rules (HLV, buổi tập, mục tiêu, control/command/ack); bỏ đọc công khai*
+  - Acceptance: mọi luật trong SPEC-v2 có test trên emulator (chủ, HLV của mình, HLV khác, khách, thiết bị).
+  - Deps: T12
+- [x] **T14: Luồng set trên Giám sát** — L — *xong 2026-11-28: `workout.ts` (test), `workoutUi.ts`; thử buổi Fake 2 set + lệnh start/stop trên emulator. Chưa: khôi phục buổi dở khi tải lại trang; ngưỡng rep từ Cài đặt (T16)*
+  - Acceptance: khung số kí, Bắt đầu/Kết thúc set, Kết thúc bài tập, đồng hồ nghỉ đếm lên, âm báo + gợi ý khi thất bại cơ; ghi `control`/`command`; lưu set/buổi; Fake lưu `fake: true`.
+  - Deps: T12, T13
+- [x] **T15: Lịch sử + chấm hiệu quả + lời khuyên** — M — *xong 2026-11-28: `advice.ts` (6 test), `history.ts`; danh sách, chi tiết, xoá buổi Giả; `summary.adviceId` lưu khi kết thúc buổi*
+  - Acceptance: danh sách buổi, chi tiết set, nhãn "Giả" + xoá; `advice.ts` (bảng luật) có unit test.
+  - Deps: T14
+- [x] **T16: Cài đặt** — M — *xong 2026-11-28: `settings.ts`, `csv.ts` (test), `RepCounter` nhận ngưỡng (test); thử lưu/đổi mật khẩu/xoá tài khoản trên emulator. Mã HLV để ở T18; xoá tài khoản xoá hẳn lịch sử (SPEC v2 câu hỏi mở 2)* — hồ sơ, cơ thể, hiệu chuẩn (ngưỡng đưa vào `RepCounter`), kg/lb, âm báo, đổi mật khẩu, xuất CSV, xoá tài khoản. Deps: T12
+- [x] **T17: Mục tiêu** — S — *xong 2026-11-28: `goals.ts` (5 test), `goalsPage.ts`; tiến độ chỉ tính buổi thật; Giám sát hiện Set n/mục tiêu. Trang chủ ở T19* — buổi/tuần, set × rep, mức tạ; hiện tiến độ trên Giám sát và Trang chủ. Deps: T15
+- [x] **T18: HLV** — M — *xong 2026-11-28: `coach.ts`, `studentsPage.ts`; mã HLV, liên kết/bỏ liên kết, tab Học viên, xem Lịch sử/Mục tiêu qua `?u=`, nhận xét, Giám sát báo ai đang dùng thiết bị; đăng xuất tải lại trang* — mã HLV, tab Học viên, xem lịch sử/giám sát, ghi nhận xét, đặt mục tiêu. Deps: T13, T15, T17
+- [x] **T19: Trang chủ** — S — *xong 2026-11-28: `stats.ts` (5 test), `homePage.ts`; thiết bị, 4 ô tuần này, buổi gần nhất + lời khuyên, cột khối lượng 8 tuần* — tóm tắt tuần, chuỗi ngày, bắt đầu nhanh, biểu đồ tiến bộ. Deps: T15
+- [x] **T20: Hướng dẫn sử dụng + Giới thiệu** — S — *xong 2026-11-28: 9 mục + câu hỏi thường gặp; mục lục cuộn không đổi hash*. Deps: T11
+- [x] **T21: Deploy** — S — *xong 2026-11-28: rules + hosting lên https://emg-muscle-failure.web.app (đọc ẩn danh bị chặn ở mọi nhánh). Còn: Action URL email đặt lại mật khẩu, tài khoản thiết bị trong `config/deviceUids` (cùng F1)* — rules + hosting lên `emg-muscle-failure`; bật miền cho Google sign-in. Deps: tất cả
+- [ ] **F1 (firmware, ngoài web):** đọc `devices/{id}/command`, ghi `ack`, gắn `setId` vào `live`.
+
+### Checkpoint E
+- [ ] Buổi Fake 3 set → Lịch sử đúng; HLV thấy học viên; rules test qua

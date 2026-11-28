@@ -10,6 +10,9 @@ Việc script làm:
 Chạy (không cần mở giao diện Blender):
   blender -b --python web/tools/blender/prepare_body.py -- --fbx D:/model/body.fbx --out web/public/models/body.glb
 
+Mô hình người toàn thân của nhóm (Rigify, tư thế chữ T; file gốc để ở Do_an_2/models-src/, không đặt trong public/):
+  blender -b models-src/new_human_Tpose_Rigged.blend --python web/tools/blender/prepare_body.py -- --bones upper_arm.R --min-weight 0.2 --span 0.3,0.9 --front 0.5 --out web/public/models/body.glb
+
 Nếu vùng được chọn nằm ở MẶT SAU cánh tay, chạy lại với --forward 0,1,0.
 Nếu báo không tìm thấy xương, script in danh sách vertex group để chọn đúng tên cho --bones.
 Chạy thêm --preview để lưu ảnh render kiểm tra vùng biceps (tô đỏ) cạnh file --out.

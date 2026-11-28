@@ -1,5 +1,7 @@
 # Spec: Web dashboard giám sát EMG từ xa
 
+> **Xem thêm [docs/SPEC-v2.md](docs/SPEC-v2.md)** (tài khoản, set tập do web điều khiển, lịch sử, HLV) — bản v2 thay giả định 2 và 8 bên dưới và bỏ phát lại biểu đồ trong lịch sử.
+
 > Nguồn: [docs/intent/web-dashboard-emg.md](docs/intent/web-dashboard-emg.md) (đã xác nhận 2026-11-18).
 > Trạng thái: **ĐÃ DUYỆT 2026-11-18** (open questions 1–5 đã chốt; còn câu hỏi về nguồn model 3D). Firmware ESP32 (IMU, AI ở biên, ghi RTDB) **không** thuộc spec này; spec này chỉ định nghĩa *hợp đồng dữ liệu* mà firmware phải ghi.
 
