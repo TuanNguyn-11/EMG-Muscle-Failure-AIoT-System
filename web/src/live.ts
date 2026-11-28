@@ -9,7 +9,9 @@ import { Arm3D } from './scene/arm3d';
 import { parseLive, parseMeta, parseProcessed, parseRawChunk, RAW_CHUNK_LEN, type Label, type Live, type Meta, type Processed, type RawChunk } from './schema';
 import { DEFAULT_PARAMS, processedAt, rawChunkAt, seededRandom } from './signal';
 import { connStatus } from './status';
-import './styles.css';
+import { initWorkoutUi } from './workoutUi';
+import { DEFAULT_CALIB } from './account';
+import { getProfile } from './session';
 
 const RAW_HZ_MAX = 1000;
 // tải dư 2 s so với cửa sổ để biểu đồ đầy ngay khi mở trang
@@ -19,7 +21,7 @@ const PROCESSED_N = (WINDOW_S + 2) * 10; // 10 Hz
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const el = {
   state: $('conn-state'), detail: $('conn-detail'), pill: $('conn'),
-  emgVal: $('emg-val'), rmsVal: $('rms-val'), angleVal: $('angle-val'),
+  emgVal: $('emg-val'), angleVal: $('angle-val'),
   empty: $('charts-empty'), pause: $<HTMLButtonElement>('pause'),
   scene: $('scene'), statAngle: $('stat-angle'), statEffort: $('stat-effort'), effortBar: $('effort-bar'),
   banner: $('ai-banner'), bannerText: $('ai-text'),
@@ -31,7 +33,6 @@ const el = {
 const arm = new Arm3D(el.scene);
 
 const bufEmg = new RingBuffer((WINDOW_S + 2) * RAW_HZ_MAX);
-const bufRms = new RingBuffer(PROCESSED_N);
 const bufAngle = new RingBuffer(PROCESSED_N);
 
 const symmetric = (min: number, max: number): [number, number] => {
@@ -45,27 +46,22 @@ const roundDown = (v: number) => {
 };
 
 // Crosshair đồng bộ: khi rê chuột, viên giá trị của mỗi biểu đồ hiện giá trị tại thời điểm đó.
-const hover: { x: number | null; emg?: number; rms?: number; angle?: number } = { x: null };
-const onHover = (key: 'emg' | 'rms') => (p: { x: number; y: number; y2?: number } | null) => {
+const hover: { x: number | null; emg?: number; angle?: number } = { x: null };
+const onHover = (key: 'emg' | 'angle') => (p: { x: number; y: number } | null) => {
   hover.x = p?.x ?? null;
   hover[key] = p?.y;
-  if (key === 'rms') hover.angle = p?.y2;
   pillsDirty = true; // chỉ cập nhật chữ, không vẽ lại biểu đồ (tránh vòng setData ↔ setCursor)
 };
 let pillsDirty = false;
 
 const charts = {
-  // RMS (trục trái, vùng đỏ) + góc (trục phải, đường xanh) trên cùng một biểu đồ
-  combo: new StreamChart($('chart-combo'), {
-    fill: true, color: '--color-effort', onHover: onHover('rms'),
-    yRange: (_min, max) => [0, Math.max(max, (meta?.rmsRef ?? 0.5) * 1.15)],
-    ySplits: () => { const r = meta?.rmsRef ?? 0.5; return [0, +(r / 2).toFixed(2), r]; },
-    refLine: { color: '--color-muted-foreground', dash: [6, 4], label: 'MVC' },
-    y2: { color: '--color-angle', yRange: () => [0, 160], ySplits: () => [0, 45, 90, 135], unit: '°' },
-  }),
   emg: new StreamChart($('chart-emg'), {
-    color: '--color-emg', yRange: symmetric, showX: true, onHover: onHover('emg'),
+    color: '--color-emg', yRange: symmetric, onHover: onHover('emg'),
     ySplits: (_min, max) => { const r = roundDown(max / 1.1); return [-r, 0, r]; },
+  }),
+  angle: new StreamChart($('chart-angle'), {
+    color: '--color-angle', fill: true, showX: true, onHover: onHover('angle'),
+    yRange: () => [0, 160], ySplits: () => [0, 45, 90, 135],
   }),
 };
 
@@ -81,6 +77,9 @@ let lastAriaUpdate = 0;
 const reps = new RepCounter();
 let fakeTimer: ReturnType<typeof setInterval> | undefined;
 let lastRealLive: Live | null = null;
+// Set đang tập: chỉ đếm rep / ghi thất bại cơ cho dữ liệu có t ≥ setFrom (cùng đồng hồ với dữ liệu)
+let setFrom: number | null = null;
+let setFailureAt: number | undefined;
 
 const startedAt = () => meta?.startedAt ?? Number(sessionId?.slice(1) ?? 0);
 const xOf = (t: number) => (t - startedAt()) / 1000;
@@ -89,7 +88,7 @@ const xOf = (t: number) => (t - startedAt()) / 1000;
 function resetSession(sid: string | null) {
   unsubs.forEach((u) => u());
   unsubs = [];
-  [bufEmg, bufRms, bufAngle].forEach((b) => b.clear());
+  [bufEmg, bufAngle].forEach((b) => b.clear());
   reps.reset();
   renderReps();
   sessionId = sid;
@@ -102,12 +101,10 @@ function resetSession(sid: string | null) {
 
 function setMeta(m: Meta | null) {
   meta = m;
-  charts.combo.setRef(m?.rmsRef ?? null);
 }
 
 function ingestProcessed(p: Processed) {
-  bufRms.push(xOf(p.t), p.rms);
-  if (bufAngle.push(xOf(p.t), p.angle) && reps.push(p.angle)) renderReps();
+  if (bufAngle.push(xOf(p.t), p.angle) && setFrom !== null && p.t >= setFrom && reps.push(p.angle)) renderReps();
   dirty = true;
 }
 
@@ -188,6 +185,43 @@ el.fake.addEventListener('click', () => {
   el.fake.textContent = on ? 'Dừng Fake' : 'Fake';
   el.device.textContent = on ? 'dữ liệu giả' : DEVICE_ID;
   renderStatus();
+  workout.refresh();
+});
+
+// ---- Luồng set (tab Giám sát) ----
+const nowMs = () => (fakeTimer ? Date.now() : Date.now() + serverOffset); // Fake dùng đồng hồ máy, thiết bị dùng giờ server
+const workout = initWorkoutUi({
+  isFake: () => Boolean(fakeTimer),
+  now: nowMs,
+  beginSet(t) {
+    if (fakeTimer) {
+      // mỗi set Fake bắt đầu lại từ tay duỗi, thất bại cơ sau 30 s
+      clearInterval(fakeTimer);
+      startFake();
+    }
+    const c = { ...DEFAULT_CALIB, ...getProfile()?.calib };
+    reps.setThresholds({ min: c.minDeg, good: c.goodDeg }); // ngưỡng Cài đặt áp dụng từ set này
+    document.getElementById('rep-good-deg')!.textContent = String(c.goodDeg);
+    document.getElementById('rep-good-deg2')!.textContent = String(c.goodDeg);
+    document.getElementById('rep-min-deg')!.textContent = String(c.minDeg);
+    reps.reset();
+    renderReps();
+    label = 0;
+    el.banner.dataset.state = 'idle';
+    el.bannerText.textContent = 'Chờ dữ liệu';
+    setFailureAt = undefined;
+    setFrom = t;
+  },
+  endSet() {
+    setFrom = null;
+    const r = { reps: reps.good + reps.bad, good: reps.good, bad: reps.bad, failure: setFailureAt !== undefined, failureAt: setFailureAt };
+    setFailureAt = undefined;
+    return r;
+  },
+  setFakeLocked(locked) {
+    el.fake.disabled = locked;
+    el.fake.title = locked ? 'Không đổi nguồn dữ liệu giữa buổi tập' : '';
+  },
 });
 
 function renderReps() {
@@ -205,7 +239,8 @@ function renderReps() {
 
 /** 3D, overlay và nhãn AI theo bản live mới nhất — không phụ thuộc nút tạm dừng biểu đồ. */
 function renderBody(l: Live) {
-  const k = bicepsIntensity(l.rms, meta?.rmsRef);
+  // MVC đo trên web (Cài đặt) ưu tiên hơn MVC thiết bị ghi đầu phiên; Fake luôn dùng MVC giả lập
+  const k = bicepsIntensity(l.rms, (!fakeTimer && getProfile()?.calib?.mvc) || meta?.rmsRef);
   arm.setElbowAngle(l.angle);
   arm.setBicepsIntensity(k);
   const pct = `${Math.round(k * 100)}%`;
@@ -224,6 +259,10 @@ function renderBody(l: Live) {
     el.banner.dataset.state = label ? 'failure' : 'ok';
     el.bannerText.textContent = LABEL_TEXT[label];
     if (prev === 0 && label === 1) {
+      if (setFrom !== null && l.t >= setFrom && setFailureAt === undefined) {
+        setFailureAt = l.t;
+        workout.onFailure();
+      }
       el.banner.classList.remove('emphasize');
       void el.banner.offsetWidth; // chạy lại animation
       el.banner.classList.add('emphasize');
@@ -247,21 +286,15 @@ const fmt = (x: number | undefined, d: number) => (x === undefined ? '—' : x.t
 function frame() {
   if (dirty && !paused) {
     dirty = false;
-    const xMax = Math.max(bufRms.lastX ?? 0, bufEmg.lastX ?? 0);
+    const xMax = Math.max(bufAngle.lastX ?? 0, bufEmg.lastX ?? 0);
     charts.emg.draw(bufEmg.toArrays(), xMax);
-    const [xs, rms] = bufRms.toArrays();
-    const [, ang] = bufAngle.toArrays();
-    const n = Math.min(xs.length, ang.length); // hai bộ đệm cùng nhịp 10 Hz; lấy phần đuôi chung cho chắc
-    charts.combo.draw([xs.slice(xs.length - n), rms.slice(rms.length - n), ang.slice(ang.length - n)], xMax);
+    charts.angle.draw(bufAngle.toArrays(), xMax);
     pillsDirty = true;
   }
   if (pillsDirty) {
     pillsDirty = false;
     const h = hover.x !== null;
-    const rms = h ? hover.rms : bufRms.lastY;
-    const pct = rms !== undefined && meta ? ` · ${Math.round((rms / meta.rmsRef) * 100)}% MVC` : '';
     el.emgVal.textContent = `${fmt(h ? hover.emg : bufEmg.lastY, 2)} mV`;
-    el.rmsVal.textContent = `${fmt(rms, 2)} mV${pct}`;
     el.angleVal.textContent = `${fmt(h ? hover.angle : bufAngle.lastY, 0)}°`;
     el.signalsSub.textContent = h ? `Tại giây ${hover.x!.toFixed(1)} · rời chuột để xem trực tiếp` : '10 giây gần nhất';
   }

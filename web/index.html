@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>EMG Muscle Failure — Live</title>
+    <title>EMG Muscle Failure</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&display=swap" rel="stylesheet" />
   </head>
@@ -16,19 +16,68 @@
         <h1>EMG<span class="brand-long"> Muscle Failure</span></h1>
         <p class="brand-sub">Giám sát bài curl tạ · tay phải</p>
       </div>
+      <nav id="nav" class="tabs" aria-label="Điều hướng chính"></nav>
       <div class="header-right">
-        <p id="conn" class="status-chip" data-state="waiting">
+        <p id="conn" class="status-chip monitor-only" data-state="waiting">
           <span class="dot" aria-hidden="true"></span>
           <span id="conn-state" role="status" aria-atomic="true">Đang kết nối…</span>
           <span id="conn-detail" class="num detail"></span>
           <span id="conn-device" class="device num">esp32s3-01</span>
         </p>
-        <button id="fake" class="btn btn-fake" type="button" aria-describedby="fake-hint">Fake</button>
+        <button id="fake" class="btn btn-fake monitor-only" type="button" aria-describedby="fake-hint">Fake</button>
         <span id="fake-hint" hidden>Sinh dữ liệu tập giả liên tục ngay trên trình duyệt</span>
+        <a id="login-link" class="btn btn-fake" href="#/login" hidden>Đăng nhập</a>
+        <div id="user-menu" class="user-menu" hidden>
+          <span class="user-text"><span id="user-name" class="user-name"></span><span id="user-role" class="role-chip"></span></span>
+          <button id="logout" class="btn btn-on-navy" type="button">Đăng xuất</button>
+        </div>
       </div>
     </header>
 
-    <main class="dash">
+    <div id="viewing" class="viewing-bar" hidden>
+      <span>Đang xem dữ liệu của học viên <b id="viewing-name"></b></span>
+      <nav class="viewing-links" aria-label="Dữ liệu học viên">
+        <a id="viewing-history" href="#/history">Lịch sử</a>
+        <a id="viewing-goals" href="#/goals">Mục tiêu</a>
+        <a href="#/students">← Danh sách học viên</a>
+      </nav>
+    </div>
+
+    <main class="page page-loading" data-page="loading">
+      <p role="status">Đang tải…</p>
+    </main>
+
+    <main class="dash" data-page="monitor" hidden>
+      <section class="card workout-bar" aria-label="Buổi tập">
+        <div class="wb-info">
+          <span id="wb-title" class="wb-title">Chưa bắt đầu buổi tập</span>
+          <span id="wb-detail" class="wb-detail" aria-live="polite"></span>
+        </div>
+        <p id="wb-alert" class="wb-alert" role="alert" hidden></p>
+        <div class="wb-actions">
+          <button id="wb-start" class="btn btn-fake" type="button">Bắt đầu buổi tập</button>
+          <button id="wb-next" class="btn btn-fake" type="button" hidden>Bắt đầu set tiếp</button>
+          <button id="wb-endset" class="btn btn-fake" type="button" hidden>Kết thúc set</button>
+          <button id="wb-end" class="btn" type="button" hidden>Kết thúc bài tập</button>
+        </div>
+      </section>
+
+      <dialog id="weight-dialog" class="dialog" aria-labelledby="wd-title">
+        <form id="weight-form" novalidate>
+          <h2 id="wd-title" class="dialog-title">Set 1 · Số kí tạ</h2>
+          <div class="field">
+            <label for="wd-input">Số kí tạ (<span id="wd-unit">kg</span>)</label>
+            <input id="wd-input" inputmode="decimal" autocomplete="off" aria-describedby="wd-hint" />
+            <p id="wd-hint" class="hint">Tổng khối lượng tạ đang cầm ở tay phải.</p>
+          </div>
+          <p id="wd-error" class="form-error" role="alert" hidden></p>
+          <div class="dialog-actions">
+            <button id="wd-cancel" class="btn" type="button">Huỷ</button>
+            <button class="btn btn-fake" type="submit">Bắt đầu set</button>
+          </div>
+        </form>
+      </dialog>
+
       <div class="stats">
         <div id="ai-banner" class="card stat ai-tile" data-state="idle" role="status" aria-atomic="true">
           <span class="ai-icon" aria-hidden="true">
@@ -64,8 +113,8 @@
             <span id="rep-bar-bad" class="seg seg-bad" hidden></span>
           </div>
           <ul class="reps-legend">
-            <li><span class="key key-good" aria-hidden="true"></span>Chuẩn <strong id="rep-good">0</strong> <small>≥ 120°</small></li>
-            <li><span class="key key-bad" aria-hidden="true"></span>Không chuẩn <strong id="rep-bad">0</strong> <small>45–120°</small></li>
+            <li><span class="key key-good" aria-hidden="true"></span>Chuẩn <strong id="rep-good">0</strong> <small>≥ <span id="rep-good-deg">120</span>°</small></li>
+            <li><span class="key key-bad" aria-hidden="true"></span>Không chuẩn <strong id="rep-bad">0</strong> <small><span id="rep-min-deg">45</span>–<span id="rep-good-deg2">120</span>°</small></li>
           </ul>
         </div>
       </div>
@@ -92,25 +141,420 @@
 
         <p id="charts-empty" class="empty">Chưa có phiên đang chạy. Bấm <strong>Fake</strong>, bật thiết bị hoặc chạy <code>npm run simulate</code>.</p>
 
-        <div class="series series-main">
-          <div class="series-head">
-            <h3>
-              <span class="key" style="background: var(--color-effort)" aria-hidden="true"></span>RMS <small>mV · trục trái</small>
-              <span class="key" style="background: var(--color-angle)" aria-hidden="true"></span>Góc khuỷu <small>độ · trục phải</small>
-            </h3>
-            <span class="pills"><span id="rms-val" class="num pill">—</span><span id="angle-val" class="num pill">—</span></span>
-          </div>
-          <div id="chart-combo" class="plot" aria-hidden="true"></div>
-        </div>
-        <div class="series series-raw">
+        <div class="series">
           <div class="series-head">
             <h3><span class="key" style="background: var(--color-emg)" aria-hidden="true"></span>EMG thô <small>mV</small></h3>
             <span id="emg-val" class="num pill">—</span>
           </div>
           <div id="chart-emg" class="plot" aria-hidden="true"></div>
         </div>
+        <div class="series">
+          <div class="series-head">
+            <h3><span class="key" style="background: var(--color-angle)" aria-hidden="true"></span>Góc khuỷu <small>độ</small></h3>
+            <span id="angle-val" class="num pill">—</span>
+          </div>
+          <div id="chart-angle" class="plot" aria-hidden="true"></div>
+        </div>
       </section>
     </main>
-    <script type="module" src="/src/live.ts"></script>
+
+    <main class="page" data-page="about" hidden>
+      <section class="hero">
+        <h2 class="page-title" tabindex="-1">Biết lúc cơ bắp tay chạm tới thất bại khi tập curl tạ</h2>
+        <p class="lead">Cảm biến EMG và hai IMU đo cơ bắp tay trước và góc khuỷu; AI chạy ngay trên ESP32 báo khi cơ đã thất bại. Web hiển thị trực tiếp, lưu từng set và chấm hiệu quả buổi tập.</p>
+        <div class="hero-actions">
+          <a class="btn btn-fake" href="#/login">Đăng nhập để bắt đầu</a>
+          <a class="btn" href="#/guide">Xem hướng dẫn</a>
+        </div>
+      </section>
+      <ul class="feature-grid">
+        <li class="card feature"><h3>Giám sát trực tiếp</h3><p>Mô hình 3D gập khuỷu theo góc thật, bắp tay đỏ dần theo mức gồng, biểu đồ EMG và góc.</p></li>
+        <li class="card feature"><h3>Báo thất bại cơ</h3><p>AI ở biên nhận định từng lúc; web báo bằng âm thanh và gợi ý kết thúc set.</p></li>
+        <li class="card feature"><h3>Lịch sử và lời khuyên</h3><p>Lưu số kí, số rep chuẩn/không chuẩn của từng set; chấm hiệu quả và gợi ý cho buổi sau. HLV theo dõi học viên.</p></li>
+      </ul>
+    </main>
+
+    <main class="page guide" data-page="guide" hidden>
+      <h2 class="page-title" tabindex="-1">Hướng dẫn sử dụng</h2>
+      <nav class="card guide-toc" aria-label="Mục lục hướng dẫn">
+        <ol>
+          <li><a href="#g-device">Chuẩn bị thiết bị</a></li>
+          <li><a href="#g-account">Tài khoản và vai trò</a></li>
+          <li><a href="#g-session">Một buổi tập</a></li>
+          <li><a href="#g-monitor">Đọc màn hình Giám sát</a></li>
+          <li><a href="#g-history">Lịch sử và đánh giá</a></li>
+          <li><a href="#g-goals">Mục tiêu</a></li>
+          <li><a href="#g-coach">Huấn luyện viên</a></li>
+          <li><a href="#g-settings">Cài đặt và hiệu chuẩn</a></li>
+          <li><a href="#g-faq">Câu hỏi thường gặp</a></li>
+        </ol>
+      </nav>
+
+      <section id="g-device" class="card guide-sec" tabindex="-1">
+        <h3>1. Chuẩn bị thiết bị</h3>
+        <ol>
+          <li>Lau sạch da vùng bắp tay trước <b>tay phải</b> (cảm biến và mô hình 3D hiện chỉ hỗ trợ tay phải).</li>
+          <li>Dán cảm biến EMG MyoWare dọc theo bụng cơ bắp tay trước; điện cực tham chiếu đặt lên vùng xương (gần khuỷu), không đặt trên cơ.</li>
+          <li>Gắn IMU thứ nhất ở mặt ngoài cánh tay trên, IMU thứ hai ở cẳng tay; buộc chặt để cảm biến không trượt khi gập.</li>
+          <li>Bật nguồn ESP32‑S3 và chờ thiết bị kết nối Wi‑Fi. Trang chủ hiện <b>“Thiết bị đang gửi dữ liệu”</b> là sẵn sàng.</li>
+        </ol>
+        <p class="hint">Chưa có thiết bị? Bấm <b>Fake</b> ở tab Giám sát để thử toàn bộ quy trình với dữ liệu giả. Buổi tập giả được gắn nhãn “Giả” và không tính vào mục tiêu.</p>
+      </section>
+
+      <section id="g-account" class="card guide-sec" tabindex="-1">
+        <h3>2. Tài khoản và vai trò</h3>
+        <ul>
+          <li>Đăng ký bằng email và mật khẩu, hoặc bấm <b>Tiếp tục với Google</b>.</li>
+          <li>Chọn vai trò khi đăng ký: <b>Học viên</b> (tập luyện, xem lịch sử, đặt mục tiêu) hoặc <b>Huấn luyện viên</b> (theo dõi và nhận xét học viên). Vai trò không đổi được sau khi tạo.</li>
+          <li>Quên mật khẩu: nhập email ở trang Đăng nhập rồi bấm <b>Quên mật khẩu?</b>.</li>
+        </ul>
+      </section>
+
+      <section id="g-session" class="card guide-sec" tabindex="-1">
+        <h3>3. Một buổi tập</h3>
+        <ol>
+          <li>Mở tab <b>Giám sát</b>, bấm <b>Bắt đầu buổi tập</b>.</li>
+          <li>Nhập <b>số kí tạ</b> đang cầm (được dùng dấu phẩy, ví dụ 7,5) rồi bấm <b>Bắt đầu set</b>.</li>
+          <li>Curl tạ: duỗi thẳng tay, gập lên hết tầm rồi hạ về. Web đếm rep và báo khi tới thất bại cơ (kèm tiếng bíp nếu bật âm báo).</li>
+          <li>Bấm <b>Kết thúc set</b> để nghỉ. Đồng hồ nghỉ đếm lên; khi sẵn sàng, bấm <b>Bắt đầu set tiếp</b> và nhập số kí cho set mới.</li>
+          <li>Bấm <b>Kết thúc bài tập</b> để lưu buổi hôm nay. Web chấm hiệu quả và đưa ra lời khuyên trong tab <b>Lịch sử</b>.</li>
+        </ol>
+        <p class="hint">Đừng đóng hoặc tải lại trang giữa buổi tập — set đang tập dở sẽ không được lưu.</p>
+      </section>
+
+      <section id="g-monitor" class="card guide-sec" tabindex="-1">
+        <h3>4. Đọc màn hình Giám sát</h3>
+        <dl class="guide-dl">
+          <dt>Nhận định AI</dt><dd><b>Chưa thất bại cơ</b> (xanh) hoặc <b>Đã thất bại cơ</b> (cam). AI chạy ngay trên ESP32; khi đã báo thất bại cơ thì giữ nguyên tới hết set.</dd>
+          <dt>Góc khuỷu</dt><dd>0° là duỗi thẳng, càng gập góc càng lớn (tối đa khoảng 160°).</dd>
+          <dt>Mức gồng</dt><dd>Biên độ EMG so với mức gồng tối đa (MVC) của bạn. Bắp tay trên mô hình 3D chuyển dần từ màu da sang đỏ theo mức gồng.</dd>
+          <dt>Lần tập</dt><dd>Rep <b>chuẩn</b> khi gập tới ≥ 120°; <b>không chuẩn</b> khi gập 45–120°. Có thể chỉnh hai ngưỡng này trong Cài đặt.</dd>
+          <dt>Biểu đồ</dt><dd>EMG thô và góc khuỷu của 10 giây gần nhất. Rê chuột lên biểu đồ để đọc giá trị tại từng giây; phím <kbd>Space</kbd> tạm dừng biểu đồ.</dd>
+        </dl>
+      </section>
+
+      <section id="g-history" class="card guide-sec" tabindex="-1">
+        <h3>5. Lịch sử và đánh giá</h3>
+        <ul>
+          <li>Mỗi buổi tập ghi lại ngày giờ, số kí, số rep chuẩn/không chuẩn và thất bại cơ của từng set.</li>
+          <li>Buổi tập <b>hiệu quả</b> khi tỷ lệ rep chuẩn đạt ngưỡng (mặc định 80%) <b>và</b> có ít nhất một set tới thất bại cơ.</li>
+          <li>Lời khuyên được tạo tự động theo luật (ví dụ: tạ quá nặng, cần gập hết tầm, nên tăng tạ) — đây là gợi ý tham khảo, không thay thế ý kiến chuyên môn.</li>
+        </ul>
+      </section>
+
+      <section id="g-goals" class="card guide-sec" tabindex="-1">
+        <h3>6. Mục tiêu</h3>
+        <p>Đặt số buổi mỗi tuần, số set × rep chuẩn mỗi buổi và mức tạ mục tiêu kèm hạn. Tiến độ chỉ tính buổi tập thật đã kết thúc; tab Giám sát hiện “Set 2/3” khi có mục tiêu số set.</p>
+      </section>
+
+      <section id="g-coach" class="card guide-sec" tabindex="-1">
+        <h3>7. Huấn luyện viên</h3>
+        <ol>
+          <li>HLV vào <b>Cài đặt</b> (hoặc tab <b>Học viên</b>) và bấm <b>Tạo mã HLV</b> để có mã 6 ký tự.</li>
+          <li>Học viên nhập mã đó trong <b>Cài đặt → Huấn luyện viên</b> và bấm <b>Liên kết</b>. Học viên có thể bỏ liên kết bất cứ lúc nào.</li>
+          <li>HLV mở tab <b>Học viên</b> để xem lịch sử, đặt mục tiêu và viết nhận xét cho từng buổi tập; học viên thấy nhận xét trong Lịch sử.</li>
+        </ol>
+      </section>
+
+      <section id="g-settings" class="card guide-sec" tabindex="-1">
+        <h3>8. Cài đặt và hiệu chuẩn</h3>
+        <ul>
+          <li><b>Đo MVC</b>: đeo thiết bị, bấm Đo MVC rồi gồng bắp tay hết sức trong 5 giây. Giá trị này dùng để tính mức gồng; nếu không đo, web dùng giá trị thiết bị đo ở đầu mỗi phiên.</li>
+          <li><b>Ngưỡng góc</b> và <b>ngưỡng hiệu quả</b>: áp dụng từ set tiếp theo.</li>
+          <li><b>Âm báo</b>, <b>đơn vị kg/lb</b>, <b>đổi mật khẩu</b>, <b>tải lịch sử CSV</b> (mở bằng Excel) và <b>xoá tài khoản</b>.</li>
+        </ul>
+      </section>
+
+      <section id="g-faq" class="card guide-sec" tabindex="-1">
+        <h3>9. Câu hỏi thường gặp</h3>
+        <details><summary>Trang chủ báo “Chưa nhận dữ liệu từ thiết bị”</summary>
+          <p>Kiểm tra ESP32 đã bật và có Wi‑Fi. Nếu thiết bị vừa khởi động, chờ khoảng 10–20 giây. Trong lúc chờ có thể dùng <b>Fake</b> để thử.</p></details>
+        <details><summary>Tôi gập tay nhưng không đếm được rep</summary>
+          <p>Một rep được tính khi tay gập quá góc tối thiểu (mặc định 45°) rồi duỗi về gần thẳng. Hãy duỗi hết tay giữa các lần và kiểm tra IMU không bị lỏng.</p></details>
+        <details><summary>Nút “Bắt đầu buổi tập” bị mờ</summary>
+          <p>Thiết bị đang được người khác dùng. Đợi họ kết thúc buổi tập; nếu họ bỏ đi mà không kết thúc, sau 2 phút thiết bị sẽ tự được giải phóng.</p></details>
+        <details><summary>Màu bắp tay luôn đỏ hoặc không đổi màu</summary>
+          <p>Mức gồng phụ thuộc MVC. Vào Cài đặt → Hiệu chuẩn và <b>Đo MVC</b> lại khi đã đeo cảm biến đúng chỗ.</p></details>
+        <details><summary>Dữ liệu của tôi được ai xem?</summary>
+          <p>Chỉ bạn, và huấn luyện viên bạn đã liên kết bằng mã. Bỏ liên kết trong Cài đặt thì HLV không xem được nữa. Xoá tài khoản sẽ xoá vĩnh viễn toàn bộ lịch sử.</p></details>
+      </section>
+    </main>
+
+    <main class="page page-auth" data-page="login" hidden>
+      <div class="card auth-card">
+        <h2 id="auth-title" class="page-title" tabindex="-1">Đăng nhập</h2>
+        <div class="seg" role="group" aria-label="Chọn đăng nhập hoặc đăng ký">
+          <button id="mode-login" type="button" aria-pressed="true">Đăng nhập</button>
+          <button id="mode-register" type="button" aria-pressed="false">Đăng ký</button>
+        </div>
+        <form id="auth-form" novalidate>
+          <div class="field register-only"><label for="f-name">Họ và tên</label><input id="f-name" autocomplete="name" maxlength="80" /></div>
+          <div class="register-only"><fieldset class="field roles">
+            <legend>Bạn là</legend>
+            <label class="role-card"><input type="radio" name="role" value="student" checked /><span class="role-title">Học viên</span><span class="role-desc">Tập luyện, xem lịch sử, đặt mục tiêu</span></label>
+            <label class="role-card"><input type="radio" name="role" value="coach" /><span class="role-title">Huấn luyện viên</span><span class="role-desc">Theo dõi và nhận xét học viên</span></label>
+          </fieldset></div>
+          <div class="field"><label for="f-email">Email</label><input id="f-email" type="email" autocomplete="email" inputmode="email" required /></div>
+          <div class="field">
+            <label for="f-pass">Mật khẩu</label><input id="f-pass" type="password" autocomplete="current-password" required />
+            <p class="hint register-only">Ít nhất 6 ký tự.</p>
+          </div>
+          <div class="field register-only"><label for="f-pass2">Nhập lại mật khẩu</label><input id="f-pass2" type="password" autocomplete="new-password" /></div>
+          <p id="auth-error" class="form-error" role="alert" hidden></p>
+          <p id="auth-info" class="form-info" role="status" hidden></p>
+          <button id="auth-submit" class="btn btn-fake btn-block" type="submit">Đăng nhập</button>
+          <button id="forgot" class="link-btn login-only" type="button">Quên mật khẩu?</button>
+        </form>
+        <div class="divider"><span>hoặc</span></div>
+        <button id="google" class="btn btn-google btn-block" type="button"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Tiếp tục với Google</button>
+      </div>
+    </main>
+
+    <main class="page page-auth" data-page="onboarding" hidden>
+      <form id="onb-form" class="card auth-card" novalidate>
+        <h2 class="page-title" tabindex="-1">Hoàn tất hồ sơ</h2>
+        <p class="muted">Chọn vai trò để bắt đầu. Vai trò không đổi được sau khi tạo.</p>
+        <div class="field"><label for="onb-name">Họ và tên</label><input id="onb-name" autocomplete="name" maxlength="80" required /></div>
+        <fieldset class="field roles">
+            <legend>Bạn là</legend>
+            <label class="role-card"><input type="radio" name="onb-role" value="student" checked /><span class="role-title">Học viên</span><span class="role-desc">Tập luyện, xem lịch sử, đặt mục tiêu</span></label>
+            <label class="role-card"><input type="radio" name="onb-role" value="coach" /><span class="role-title">Huấn luyện viên</span><span class="role-desc">Theo dõi và nhận xét học viên</span></label>
+          </fieldset>
+        <p id="onb-error" class="form-error" role="alert" hidden></p>
+        <button class="btn btn-fake btn-block" type="submit">Bắt đầu</button>
+        <button id="onb-logout" class="link-btn" type="button">Dùng tài khoản khác</button>
+      </form>
+    </main>
+
+    <main class="page" data-page="home" hidden>
+      <h2 id="home-title" class="page-title" tabindex="-1">Trang chủ</h2>
+      <div class="home-top">
+        <section class="card home-start" aria-labelledby="home-start-title">
+          <h3 id="home-start-title">Bắt đầu tập</h3>
+          <p id="home-device" class="device-line" data-state="off" role="status"><span class="dot" aria-hidden="true"></span><span id="home-device-text">Đang kiểm tra thiết bị…</span></p>
+          <div class="st-actions">
+            <a class="btn btn-fake" href="#/monitor">Mở Giám sát</a>
+            <a id="home-students" class="btn" href="#/students" hidden>Học viên của tôi</a>
+          </div>
+        </section>
+        <div id="home-stats" class="home-stats"></div>
+      </div>
+      <div class="home-grid">
+        <section class="card hd-card home-last" aria-labelledby="home-last-title">
+          <h3 id="home-last-title">Buổi tập gần nhất</h3>
+          <div id="home-last"><p class="hint">Đang tải…</p></div>
+        </section>
+        <section class="card hd-card" aria-labelledby="home-chart-title">
+          <h3 id="home-chart-title">Khối lượng theo tuần</h3>
+          <p class="hint">Tổng số kí × rep chuẩn của các buổi thật, 8 tuần gần nhất (thứ Hai – Chủ nhật).</p>
+          <ol id="home-bars" class="bars"></ol>
+        </section>
+      </div>
+    </main>
+
+    <main class="page" data-page="history" hidden>
+      <section id="hl-view">
+        <h2 class="page-title" tabindex="-1">Lịch sử tập luyện</h2>
+        <p id="hl-status" class="muted" role="status">Đang tải…</p>
+        <ul id="hl-list" class="history-list"></ul>
+      </section>
+
+      <section id="hd-view" hidden>
+        <a class="back-link" href="#/history">← Tất cả buổi tập</a>
+        <div class="hd-head">
+          <div>
+            <h2 id="hd-title" class="page-title" tabindex="-1"></h2>
+            <p id="hd-meta" class="muted"></p>
+          </div>
+          <button id="hd-delete" class="btn btn-danger" type="button" hidden>Xoá buổi giả</button>
+        </div>
+        <div id="hd-kpis" class="hd-kpis"></div>
+        <div class="hd-grid">
+          <section class="card hd-card" aria-labelledby="hd-eval-title">
+            <h3 id="hd-eval-title">Đánh giá</h3>
+            <p id="hd-verdict" class="verdict"></p>
+            <ul id="hd-criteria" class="criteria"></ul>
+          </section>
+          <section class="card hd-card" aria-labelledby="hd-advice-title">
+            <h3 id="hd-advice-title">Lời khuyên <span class="tag">Tự động theo luật</span></h3>
+            <ul id="hd-advice" class="advice-list"></ul>
+          </section>
+        </div>
+        <section id="hd-note" class="card hd-card" aria-labelledby="hd-note-title" hidden>
+          <h3 id="hd-note-title">Nhận xét của huấn luyện viên</h3>
+          <p id="hd-note-text"></p>
+          <form id="hd-note-form" class="hd-note-form" novalidate hidden>
+            <label for="hd-note-input" class="field-label">Nhận xét cho học viên (tối đa 1000 ký tự)</label>
+            <textarea id="hd-note-input" rows="3" maxlength="1000"></textarea>
+            <p class="form-error" role="alert" hidden></p><p class="form-info" role="status" hidden></p>
+            <button class="btn btn-fake" type="submit">Lưu nhận xét</button>
+          </form>
+        </section>
+        <section class="card hd-card" aria-labelledby="hd-sets-title">
+          <h3 id="hd-sets-title">Các set</h3>
+          <div class="table-wrap">
+            <table class="sets-table">
+              <thead><tr><th scope="col">Set</th><th scope="col">Số kí</th><th scope="col">Rep</th><th scope="col">Chuẩn</th><th scope="col">Không chuẩn</th><th scope="col">Thời lượng</th><th scope="col">Thất bại cơ</th></tr></thead>
+              <tbody id="hd-sets"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <main class="page" data-page="goals" hidden>
+      <h2 class="page-title" tabindex="-1">Mục tiêu</h2>
+      <p id="gl-setby" class="muted" hidden></p>
+      <div id="gl-progress" class="goal-cards" aria-live="polite"></div>
+      <form id="gl-form" class="card st-card gl-form" novalidate>
+        <h3>Đặt mục tiêu</h3>
+        <p class="hint">Để trống mục nào thì bỏ mục tiêu đó. Tiến độ chỉ tính buổi tập thật đã kết thúc (không tính buổi Giả).</p>
+        <fieldset class="gl-group">
+          <legend>Số buổi mỗi tuần</legend>
+          <div class="gl-inline"><input id="gl-week" inputmode="numeric" aria-label="Số buổi mỗi tuần" /> <span>buổi / tuần (thứ Hai – Chủ nhật)</span></div>
+        </fieldset>
+        <fieldset class="gl-group">
+          <legend>Mỗi buổi tập</legend>
+          <div class="gl-inline">
+            <input id="gl-sets" inputmode="numeric" aria-label="Số set mỗi buổi" /> <span>set ×</span>
+            <input id="gl-reps" inputmode="numeric" aria-label="Số rep chuẩn mỗi set" /> <span>rep chuẩn</span>
+          </div>
+        </fieldset>
+        <fieldset class="gl-group">
+          <legend>Mức tạ mục tiêu</legend>
+          <div class="gl-inline">
+            <span>Nâng</span> <input id="gl-kg" inputmode="decimal" aria-label="Số kí mục tiêu" /> <span id="gl-unit">kg</span>
+            <span>với ít nhất</span> <input id="gl-goodreps" inputmode="numeric" aria-label="Số rep chuẩn trong một set" /> <span>rep chuẩn trong một set</span>
+          </div>
+          <div class="gl-inline"><label for="gl-deadline">Trước ngày</label> <input id="gl-deadline" type="date" /></div>
+        </fieldset>
+        <p class="form-error" role="alert" hidden></p><p class="form-info" role="status" hidden></p>
+        <button class="btn btn-fake" type="submit">Lưu mục tiêu</button>
+      </form>
+    </main>
+
+    <main class="page" data-page="students" hidden>
+      <h2 class="page-title" tabindex="-1">Học viên</h2>
+      <p class="card sp-code-card">Mã HLV của bạn: <b id="sp-code" class="st-code">—</b>
+        <span class="hint">Học viên nhập mã này trong Cài đặt → Huấn luyện viên.</span>
+        <button id="sp-create" class="btn" type="button" hidden>Tạo mã HLV</button></p>
+      <p id="sp-status" class="muted" role="status">Đang tải…</p>
+      <ul id="sp-list" class="history-list"></ul>
+    </main>
+
+    <main class="page" data-page="settings" hidden>
+      <h2 class="page-title" tabindex="-1">Cài đặt</h2>
+      <div class="settings-grid">
+        <form id="st-profile" class="card st-card" novalidate>
+          <h3>Hồ sơ</h3>
+          <div class="field"><label for="st-name">Họ và tên</label><input id="st-name" autocomplete="name" maxlength="80" required /></div>
+          <div class="st-row">
+            <div class="field"><label for="st-age">Tuổi</label><input id="st-age" inputmode="numeric" /></div>
+            <div class="field"><label for="st-sex">Giới tính</label>
+              <select id="st-sex"><option value="">Không chọn</option><option value="M">Nam</option><option value="F">Nữ</option><option value="O">Khác</option></select>
+            </div>
+          </div>
+          <div class="st-row">
+            <div class="field"><label for="st-weight">Cân nặng (kg)</label><input id="st-weight" inputmode="decimal" /></div>
+            <div class="field"><label for="st-height">Chiều cao (cm)</label><input id="st-height" inputmode="numeric" /></div>
+          </div>
+          <fieldset class="field"><legend>Tay tập</legend>
+            <div class="radio-row">
+              <label><input type="radio" name="st-arm" value="R" /> Phải</label>
+              <label><input type="radio" name="st-arm" value="L" /> Trái</label>
+            </div>
+            <p class="hint">Cảm biến và mô hình 3D hiện chỉ hỗ trợ tay phải.</p>
+          </fieldset>
+          <p class="form-error" role="alert" hidden></p><p class="form-info" role="status" hidden></p>
+          <button class="btn btn-fake" type="submit">Lưu hồ sơ</button>
+        </form>
+
+        <form id="st-calib" class="card st-card" novalidate>
+          <h3>Hiệu chuẩn</h3>
+          <div class="field">
+            <span class="field-label">Mức gồng tối đa (MVC)</span>
+            <p class="st-mvc"><b id="st-mvc-value">—</b> <span id="st-mvc-source" class="hint"></span></p>
+            <div class="st-actions">
+              <button id="st-mvc-measure" class="btn" type="button">Đo MVC (5 giây)</button>
+              <button id="st-mvc-reset" class="link-btn" type="button">Dùng giá trị của thiết bị</button>
+            </div>
+            <p id="st-mvc-status" class="hint" aria-live="polite"></p>
+          </div>
+          <div class="st-row">
+            <div class="field"><label for="st-good">Góc rep chuẩn (°)</label><input id="st-good" inputmode="numeric" aria-describedby="st-good-hint" /><p id="st-good-hint" class="hint">Đỉnh gập ≥ góc này là chuẩn. Mặc định 120°.</p></div>
+            <div class="field"><label for="st-min">Góc tối thiểu (°)</label><input id="st-min" inputmode="numeric" aria-describedby="st-min-hint" /><p id="st-min-hint" class="hint">Gập dưới góc này không tính là một lần. Mặc định 45°.</p></div>
+          </div>
+          <div class="field"><label for="st-ratio">Ngưỡng hiệu quả (% rep chuẩn)</label><input id="st-ratio" inputmode="numeric" aria-describedby="st-ratio-hint" /><p id="st-ratio-hint" class="hint">Buổi tập hiệu quả khi tỷ lệ rep chuẩn ≥ ngưỡng này và có chạm thất bại cơ. Mặc định 80%.</p></div>
+          <p class="form-error" role="alert" hidden></p><p class="form-info" role="status" hidden></p>
+          <button class="btn btn-fake" type="submit">Lưu hiệu chuẩn</button>
+        </form>
+
+        <form id="st-prefs" class="card st-card" novalidate>
+          <h3>Buổi tập</h3>
+          <label class="switch-row"><input id="st-sound" type="checkbox" /> <span>Âm báo khi tới thất bại cơ</span></label>
+          <fieldset class="field"><legend>Đơn vị khối lượng</legend>
+            <div class="radio-row">
+              <label><input type="radio" name="st-unit" value="kg" /> kg</label>
+              <label><input type="radio" name="st-unit" value="lb" /> lb</label>
+            </div>
+          </fieldset>
+          <p class="form-error" role="alert" hidden></p><p class="form-info" role="status" hidden></p>
+          <button class="btn btn-fake" type="submit">Lưu</button>
+        </form>
+
+        <section class="card st-card" aria-labelledby="st-acc-title">
+          <h3 id="st-acc-title">Tài khoản &amp; dữ liệu</h3>
+          <p class="muted">Email: <b id="st-email"></b> · <span id="st-provider"></span></p>
+
+          <div id="st-coach-code" class="st-sub" hidden>
+            <h4>Mã huấn luyện viên của bạn</h4>
+            <p class="st-code"><b id="st-code-value">—</b></p>
+            <p class="hint">Gửi mã này cho học viên; họ nhập trong Cài đặt để bạn xem được lịch sử, đặt mục tiêu và nhận xét.</p>
+            <button id="st-code-create" class="btn" type="button" hidden>Tạo mã HLV</button>
+            <p id="st-code-status" class="hint" aria-live="polite"></p>
+          </div>
+
+          <form id="st-coach-link" class="st-sub" novalidate hidden>
+            <h4>Huấn luyện viên</h4>
+            <p id="st-coach-current" class="muted"></p>
+            <div class="field"><label for="st-coach-input">Mã HLV (6 ký tự)</label><input id="st-coach-input" autocomplete="off" maxlength="6" autocapitalize="characters" spellcheck="false" /></div>
+            <p class="form-error" role="alert" hidden></p><p class="form-info" role="status" hidden></p>
+            <div class="st-actions">
+              <button class="btn" type="submit">Liên kết</button>
+              <button id="st-coach-unlink" class="link-btn" type="button" hidden>Bỏ liên kết</button>
+            </div>
+          </form>
+
+          <form id="st-pass" class="st-sub" novalidate>
+            <h4>Đổi mật khẩu</h4>
+            <div class="field"><label for="st-pass-old">Mật khẩu hiện tại</label><input id="st-pass-old" type="password" autocomplete="current-password" /></div>
+            <div class="st-row">
+              <div class="field"><label for="st-pass-new">Mật khẩu mới</label><input id="st-pass-new" type="password" autocomplete="new-password" /></div>
+              <div class="field"><label for="st-pass-new2">Nhập lại</label><input id="st-pass-new2" type="password" autocomplete="new-password" /></div>
+            </div>
+            <p class="form-error" role="alert" hidden></p><p class="form-info" role="status" hidden></p>
+            <button class="btn" type="submit">Đổi mật khẩu</button>
+          </form>
+          <p id="st-pass-google" class="hint" hidden>Bạn đăng nhập bằng Google; mật khẩu do tài khoản Google quản lý.</p>
+
+          <div class="st-sub">
+            <h4>Xuất dữ liệu</h4>
+            <p class="hint">Tải toàn bộ lịch sử (mỗi set một dòng) dạng CSV, mở được bằng Excel.</p>
+            <button id="st-export" class="btn" type="button">Tải file CSV</button>
+            <p id="st-export-status" class="hint" aria-live="polite"></p>
+          </div>
+
+          <form id="st-delete" class="st-sub st-danger" novalidate>
+            <h4>Xoá tài khoản</h4>
+            <p class="hint">Xoá vĩnh viễn tài khoản, hồ sơ, mục tiêu và toàn bộ lịch sử tập. Không khôi phục được.</p>
+            <div class="field"><label for="st-del-confirm">Gõ <b>XOA</b> để xác nhận</label><input id="st-del-confirm" autocomplete="off" /></div>
+            <div class="field" id="st-del-pass-field"><label for="st-del-pass">Mật khẩu</label><input id="st-del-pass" type="password" autocomplete="current-password" /></div>
+            <p class="form-error" role="alert" hidden></p>
+            <button class="btn btn-danger" type="submit">Xoá tài khoản</button>
+          </form>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="/src/app.ts"></script>
   </body>
 </html>
