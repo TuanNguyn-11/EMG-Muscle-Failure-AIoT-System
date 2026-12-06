@@ -5,13 +5,31 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { bicepsColor, smoothTo } from '../color';
 import { elbowRotationX } from './elbow';
 
-// Mặc định nạp public/models/body.glb (cánh tay phải của nhóm, xương ForeArm, vật liệu MAT_Biceps).
+// Mặc định nạp public/models/body.glb (người toàn thân, xương Rigify, vật liệu biceps_r ở bắp tay phải).
 // Người dựng bằng khối hình học bên dưới chỉ là phương án dự phòng khi không nạp được file.
 
 const COLOR_TAU_MS = 100;
 const ANGLE_TAU_MS = 60; // dữ liệu 10 Hz → làm mượt nhẹ để tay không giật
 const BICEPS = { x: 0.044, y: 0.1, z: 0.042 }; // bán trục khi thả lỏng (người dựng bằng khối)
 const Z_AXIS = new THREE.Vector3(0, 0, 1);
+
+const BODY_HEIGHT = 1.75;
+const ARM_SPLAY = 0.12; // độ chếch ra ngoài khi buông tay (tỉ lệ so với phương thẳng đứng)
+
+const FINGER_CURL = [55, 75, 55].map((d) => (d * Math.PI) / 180); // gập 3 đốt ngón để nắm quanh tạ
+
+/** Áp một phép xoay cho xương trong toạ độ thế giới (quanh gốc xương). */
+function turnWorld(bone: THREE.Object3D, turn: THREE.Quaternion) {
+  const world = turn.clone().multiply(bone.getWorldQuaternion(new THREE.Quaternion()));
+  bone.quaternion.copy(bone.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(world));
+  bone.updateMatrixWorld(true);
+}
+
+/** Xoay xương để đoạn bone→child chỉ theo hướng dir (toạ độ thế giới), theo cung ngắn nhất (không vặn xương). */
+function aimBone(bone: THREE.Object3D, child: THREE.Object3D, dir: THREE.Vector3) {
+  const from = child.getWorldPosition(new THREE.Vector3()).sub(bone.getWorldPosition(new THREE.Vector3())).normalize();
+  turnWorld(bone, new THREE.Quaternion().setFromUnitVectors(from, dir.clone().normalize()));
+}
 
 /** xương có trọng số lớn nhất ở đỉnh i */
 function dominantBone(m: THREE.SkinnedMesh, i: number): THREE.Bone | undefined {
@@ -180,7 +198,7 @@ export class Arm3D {
     this.resize();
     this.applyColor();
     this.renderer.setAnimationLoop(() => this.frame());
-    void this.loadModel([person, shadow], skin, steel);
+    void this.loadModel([person], skin, steel);
   }
 
   setElbowAngle(deg: number): void {
@@ -203,10 +221,12 @@ export class Arm3D {
     } finally {
       draco.dispose();
     }
-    const upper = model.getObjectByName('UpperArm');
-    const fore = model.getObjectByName('ForeArm');
-    const hand = model.getObjectByName('Hand');
-    if (!upper || !fore || !hand) return console.warn('body.glb thiếu xương UpperArm/ForeArm/Hand, dùng người dựng bằng khối.');
+    // three bỏ dấu chấm trong tên: Rigify "upper_arm.R" → "upper_armR"; sau "/" là tên ở mô hình cánh tay cũ
+    const bone = (...names: string[]) => names.map((n) => model.getObjectByName(n)).find(Boolean);
+    const upper = bone('upper_armR', 'UpperArm');
+    const fore = bone('forearmR', 'ForeArm');
+    const hand = bone('handR', 'Hand');
+    if (!upper || !fore || !hand) return console.warn('body.glb thiếu xương cánh tay phải, dùng người dựng bằng khối.');
 
     const skinned: THREE.SkinnedMesh[] = [];
     let bicepsMesh: THREE.SkinnedMesh | undefined;
@@ -214,34 +234,62 @@ export class Arm3D {
       const m = o as THREE.SkinnedMesh;
       if (!m.isSkinnedMesh) return;
       skinned.push(m);
-      const isBiceps = (m.material as THREE.Material).name === 'MAT_Biceps';
+      const isBiceps = ['biceps_r', 'MAT_Biceps'].includes((m.material as THREE.Material).name);
       if (isBiceps) bicepsMesh = m;
       m.material = isBiceps ? this.bicepsMat : skin;
       m.frustumCulled = false; // khung bao của lưới có xương không theo tư thế gập
     });
-    if (!bicepsMesh) return console.warn('body.glb thiếu vật liệu MAT_Biceps, dùng người dựng bằng khối.');
+    if (!bicepsMesh) return console.warn('body.glb thiếu vật liệu biceps_r, dùng người dựng bằng khối.');
 
-    // Chuẩn hoá: cánh tay thõng cao 1 đơn vị, tâm ở gốc toạ độ.
+    // Chuẩn hoá: cao 1,75 (cùng cỡ người dựng bằng khối), chân chạm sàn y = 0, đứng giữa cảnh.
     model.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(model);
-    model.position.sub(box.getCenter(new THREE.Vector3()));
+    const c = box.getCenter(new THREE.Vector3());
+    model.position.set(-c.x, -box.min.y, -c.z);
     const root = new THREE.Group();
-    root.scale.setScalar(1 / box.getSize(new THREE.Vector3()).y);
+    root.scale.setScalar(BODY_HEIGHT / box.getSize(new THREE.Vector3()).y);
     root.add(model);
     this.scene.add(root);
     root.updateMatrixWorld(true);
+
+    // Mô hình ở tư thế chữ T: hạ hai cánh tay xuống, hơi chếch ra ngoài cho khỏi chạm hông.
+    const upperL = bone('upper_armL'), foreL = bone('forearmL');
+    aimBone(upper, fore, new THREE.Vector3(-ARM_SPLAY, -1, 0));
+    if (upperL && foreL) aimBone(upperL, foreL, new THREE.Vector3(ARM_SPLAY, -1, 0));
 
     // Tự suy ra trục gập từ hình học, không phụ thuộc hệ trục xương sau khi xuất glTF:
     //   d = hướng bắp tay (vuông góc cánh tay trên), v = cẳng tay; gập = quay v về phía d ⇒ trục = v × d.
     const S = upper.getWorldPosition(new THREE.Vector3());
     const E = fore.getWorldPosition(new THREE.Vector3());
     const B = centroid([bicepsMesh], () => true);
-    const H = centroid(skinned, (m, i) => dominantBone(m, i) === hand);
+    const isHand = (m: THREE.SkinnedMesh, i: number) => dominantBone(m, i) === hand;
+    let H = centroid(skinned, isHand);
     const up = E.clone().sub(S);
     const d = B.clone().sub(S);
     d.sub(up.clone().multiplyScalar(d.dot(up) / up.lengthSq())).normalize();
-    const axisW = H.clone().sub(E).cross(d).normalize();
+    const forearmDir = H.clone().sub(E).normalize();
+    const axisW = forearmDir.clone().cross(d).normalize();
     const toLocal = (o: THREE.Object3D, w: THREE.Vector3) => w.clone().applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion()).invert());
+
+    // Ngửa lòng bàn tay (tư thế curl): vặn cẳng tay quanh trục của nó cho ngón cái chĩa ra ngoài, theo axisW.
+    const isThumb = (m: THREE.SkinnedMesh, i: number) => /^thumb.*R$/.test(dominantBone(m, i)?.name ?? '');
+    const thumb = centroid(skinned, isThumb).sub(H);
+    thumb.sub(forearmDir.clone().multiplyScalar(thumb.dot(forearmDir)));
+    if (thumb.lengthSq() > 0) {
+      const twist = Math.atan2(thumb.clone().cross(axisW).dot(forearmDir), thumb.dot(axisW));
+      turnWorld(fore, new THREE.Quaternion().setFromAxisAngle(forearmDir, twist));
+      H = centroid(skinned, isHand);
+    }
+    // Nắm tay: gập từng đốt ngón quanh trục gập (cùng chiều gập khuỷu ⇒ về phía lòng bàn tay).
+    for (const f of ['index', 'middle', 'ring', 'pinky'])
+      FINGER_CURL.forEach((a, k) => {
+        const b = bone(`f_${f}0${k + 1}R`);
+        if (b) turnWorld(b, new THREE.Quaternion().setFromAxisAngle(axisW, a));
+      });
+    // Điểm cầm: giữa lòng bàn tay và các ngón đã gập (tâm riêng xương hand nằm sát cổ tay vì ngón có xương riêng).
+    const isFinger = (m: THREE.SkinnedMesh, i: number) => /^f_.*R$/.test(dominantBone(m, i)?.name ?? '');
+    const fingers = centroid(skinned, isFinger);
+    const grip = fingers.lengthSq() > 0 ? H.clone().lerp(fingers, 0.5) : H;
 
     // tạ: tâm ở giữa nắm tay, thanh tạ song song trục gập (cầm ngửa lòng bàn tay như khi curl)
     const dumbbell = new THREE.Group();
@@ -255,19 +303,14 @@ export class Arm3D {
       dumbbell.add(plate);
     }
     hand.add(dumbbell);
-    dumbbell.position.copy(hand.worldToLocal(H.clone()));
+    dumbbell.position.copy(hand.worldToLocal(grip.clone()));
     dumbbell.quaternion.setFromUnitVectors(Z_AXIS, toLocal(hand, axisW));
     dumbbell.scale.setScalar(1 / hand.getWorldScale(new THREE.Vector3()).x); // về đơn vị cảnh
 
     fallback.forEach((o) => this.scene.remove(o));
     this.foreArm = { bone: fore, rest: fore.quaternion.clone(), axis: toLocal(fore, axisW) };
-
-    // nhìn chủ yếu dọc trục gập (thấy rõ mặt phẳng gập), chếch về phía bắp tay và hơi từ trên
-    this.controls.target.copy(E).add(new THREE.Vector3(0, 0.05, 0));
-    const dir = axisW.clone().add(d.clone().multiplyScalar(0.7)).add(new THREE.Vector3(0, 0.25, 0)).normalize();
-    this.camera.position.copy(this.controls.target).addScaledVector(dir, 2.1);
-    this.controls.minDistance = 0.8;
-    this.controls.maxDistance = 4;
+    // nhìn gần ngang từ bên phải (≈80° so với chính diện): thấy rõ cẳng tay gập ra trước và bắp tay
+    this.camera.position.set(-3.0, 1.3, 0.55);
     this.controls.update();
   }
 
@@ -288,6 +331,7 @@ export class Arm3D {
   }
 
   private frame() {
+    if (!this.container.clientWidth) return; // tab Giám sát đang ẩn: không vẽ
     const now = performance.now();
     const dt = now - this.lastT;
     this.lastT = now;
