@@ -1,0 +1,21 @@
+{
+  "zero_hold_sec": 2.0,
+  "zero_stability_deg": 2.0,
+  "min_excursion_deg": 25.0,
+  "reversal_deg": 5.0,
+  "phase_min_sec": 0.2,
+  "bottom_hold_sec": 0.4,
+  "target_peak_deg": 140.0,
+  "target_tolerance_deg": 15.0,
+  "upper_max_deg": 30.0,
+  "off_axis_max_deg": 25.0,
+  "pair_skew_sec": 0.025,
+  "imu_gap_sec": 0.12,
+  "max_rep_sec": 30.0,
+  "min_emg_rms_counts": 20.0,
+  "trend_window_reps": 5,
+  "trend_min_reps": 4,
+  "trend_match_deg": 15.0,
+  "trend_rms_rise_pct": 15.0,
+  "trend_mdf_drop_pct": 10.0
+}

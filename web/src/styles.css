@@ -549,3 +549,14 @@ kbd { padding: 1px 6px; border: 1px solid var(--color-border); border-bottom-wid
 .fd-continue { background: none; border: 0; color: var(--color-white); font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 6px 10px; min-height: 36px; }
 .fd-continue:focus-visible { outline: 2px solid var(--color-white); outline-offset: 2px; border-radius: 4px; }
 @media (prefers-reduced-motion: reduce) { .failure-dialog[open] { animation: none; } }
+
+.source-bar {max-width:1400px; margin:auto; padding:12px 24px; display:flex; align-items:center; flex-wrap:wrap; gap:12px;}
+.source-bar select {font:inherit; padding:6px 9px; border:1px solid var(--color-border); border-radius:6px;}
+#v8-cloud {padding-top:0; padding-bottom:0;}
+#v8-slot iframe {display:block; width:100%; min-height:600px; border:0;}
+body[data-monitor-source="v8"] .monitor-only {display:none;}
+.v8-history {margin-top:20px; padding:18px;}
+.v8-history details {padding:12px 0; border-top:1px solid var(--color-border);}
+.v8-history summary {cursor:pointer;}
+.v8-history .scroll {overflow-x:auto;}
+.v8-history th,.v8-history td {padding:5px 10px; white-space:nowrap; text-align:left;}

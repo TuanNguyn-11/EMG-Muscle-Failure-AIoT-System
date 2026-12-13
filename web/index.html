@@ -47,7 +47,24 @@
       <p role="status">Đang tải…</p>
     </main>
 
-    <main class="dash" data-page="monitor" hidden>
+    <main data-page="monitor" hidden>
+      <div class="source-bar">
+        <label for="monitor-source">Nguồn giám sát</label>
+        <select id="monitor-source">
+          <option value="v8">ESP32 + hai IMU · v8 USB</option>
+          <option value="team">Thiết bị Firebase / Fake của nhóm</option>
+        </select>
+        <span id="source-note" class="muted" role="status"></span>
+      </div>
+      <section id="v8-host" aria-label="Giám sát phần cứng v8">
+        <div class="source-bar" id="v8-cloud">
+          <label><input id="v8-share" type="checkbox"> Chia sẻ chỉ số trực tiếp với HLV</label>
+          <button class="btn" id="v8-save" disabled>Lưu phiên thật vào Lịch sử</button>
+          <span class="muted" id="v8-cloud-status" role="status"></span>
+        </div>
+        <div id="v8-slot"></div>
+      </section>
+      <div id="team-host" class="dash" hidden>
       <section class="card workout-bar" aria-label="Buổi tập">
         <div class="wb-info">
           <span id="wb-title" class="wb-title">Chưa bắt đầu buổi tập</span>
@@ -163,12 +180,13 @@
           <div id="chart-angle" class="plot" aria-hidden="true"></div>
         </div>
       </section>
+      </div>
     </main>
 
     <main class="page" data-page="about" hidden>
       <section class="hero">
         <h2 class="page-title" tabindex="-1">Biết lúc cơ bắp tay chạm tới thất bại khi tập curl tạ</h2>
-        <p class="lead">Cảm biến EMG và hai IMU đo cơ bắp tay trước và góc khuỷu; AI chạy ngay trên ESP32 báo khi cơ đã thất bại. Web hiển thị trực tiếp, lưu từng set và chấm hiệu quả buổi tập.</p>
+        <p class="lead">Theo dõi điện cơ bắp tay trước và góc gập khuỷu khi tập curl. Chọn thiết bị v8 qua USB để xem tín hiệu, mô hình 3D và kết quả từng rep, hoặc dùng nguồn Firebase của nhóm.</p>
         <div class="hero-actions">
           <a class="btn btn-fake" href="#/login">Đăng nhập để bắt đầu</a>
           <a class="btn" href="#/guide">Xem hướng dẫn</a>
@@ -229,6 +247,10 @@
         <p class="hint">Đừng đóng hoặc tải lại trang giữa buổi tập — set đang tập dở sẽ không được lưu.</p>
       </section>
 
+      <section class="card guide-sec"><h2>Đo với phần cứng v8 qua USB</h2>
+        <p>Cắm CH340 vào máy chạy dịch vụ đo. Trong Giám sát, chọn ESP32 + hai IMU, kết nối dịch vụ rồi chọn cổng COM.
+        Bắt đầu phiên, thực hiện ba tư thế theo hướng dẫn và buông tay cạnh thân để lấy mốc đếm rep. Khi kết thúc, bạn có thể tải CSV và lưu kết quả từng rep vào Lịch sử.</p>
+        <p>Với v8, ESP32 thu EMG và hai IMU. Máy gắn USB tính phổ Welch, góc và xu hướng mỏi. Web hiển thị kết quả, mô hình 3D và chất lượng tín hiệu.</p></section>
       <section id="g-monitor" class="card guide-sec" tabindex="-1">
         <h3>4. Đọc màn hình Giám sát</h3>
         <dl class="guide-dl">
@@ -381,6 +403,10 @@
         <h2 class="page-title" tabindex="-1">Lịch sử tập luyện</h2>
         <p id="hl-status" class="muted" role="status">Đang tải…</p>
         <ul id="hl-list" class="history-list"></ul>
+        <section class="card v8-history"><h3>Thiết bị EMG–IMU v8</h3>
+          <p id="v8-live-read" role="status"></p>
+          <div id="v8-history-list"></div>
+        </section>
       </section>
 
       <section id="hd-view" hidden>

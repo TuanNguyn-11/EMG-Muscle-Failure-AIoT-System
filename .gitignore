@@ -50,3 +50,16 @@ desktop.ini
 *.blend1
 *.mhx2
 *_preview.png
+
+!/device/
+!device/fixtures/demo.bin
+device/recordings/
+__pycache__/
+.pio/
+.venv/
+
+!/platformio.ini
+!/partitions.csv
+!/src/
+!/include/
+!/lib/

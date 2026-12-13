@@ -24,6 +24,7 @@ const alpha = (hex: string, a: number) => {
 export class StreamChart {
   private readonly u: uPlot;
   private xMax = WINDOW_S;
+  private windowSec = WINDOW_S;
 
   constructor(el: HTMLElement, spec: ChartSpec) {
     const muted = css('--color-muted-foreground');
@@ -60,7 +61,7 @@ export class StreamChart {
           points: { size: 8, width: 2, fill: css('--color-white') },
         },
         scales: {
-          x: { time: false, range: () => [this.xMax - WINDOW_S, this.xMax] },
+          x: { time: false, range: () => [this.xMax - this.windowSec, this.xMax] },
           y: { range: (_u, min, max) => spec.yRange(min ?? 0, max ?? 0) },
         },
         axes: [xAxis, yAxis],
@@ -80,8 +81,9 @@ export class StreamChart {
     new ResizeObserver(() => this.u.setSize({ width: el.clientWidth, height: el.clientHeight })).observe(el);
   }
 
-  draw(data: [number[], number[]], xMax: number): void {
-    this.xMax = Math.max(WINDOW_S, xMax);
+  draw(data: [number[], number[]], xMax: number, windowSec = WINDOW_S): void {
+    this.windowSec = windowSec;
+    this.xMax = Math.max(windowSec, xMax);
     this.u.setData(data);
   }
 }
