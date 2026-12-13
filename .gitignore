@@ -37,6 +37,9 @@ dist/
 *.bin
 *.mat
 
+# Báo cáo Word/PDF và ảnh chụp: chỉ giữ trên máy
+docs/report/
+
 # Hệ điều hành / editor
 .DS_Store
 Thumbs.db
