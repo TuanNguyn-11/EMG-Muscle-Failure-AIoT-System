@@ -1,6 +1,6 @@
 // Tab Cài đặt: hồ sơ, hiệu chuẩn (MVC + ngưỡng), buổi tập (âm báo, kg/lb), tài khoản & dữ liệu.
 import {
-  deleteUser, EmailAuthProvider, GoogleAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup,
+  browserPopupRedirectResolver, deleteUser, EmailAuthProvider, GoogleAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup,
   updatePassword, updateProfile, type User,
 } from 'firebase/auth';
 import { get, onValue, ref, remove, update } from 'firebase/database';
@@ -291,7 +291,7 @@ $('st-delete').addEventListener('submit', (e) => {
   void busy(form, async () => {
     // Firebase chỉ cho xoá tài khoản vừa đăng nhập lại
     if (isPasswordUser(u)) await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email!, pw));
-    else await reauthenticateWithPopup(u, new GoogleAuthProvider());
+    else await reauthenticateWithPopup(u, new GoogleAuthProvider(), browserPopupRedirectResolver);
     // ponytail: SPEC v2 câu hỏi mở 2 — đang xoá hẳn lịch sử (riêng tư mặc định), chưa có lựa chọn giữ ẩn danh cho HLV
     const workouts = (await get(ref(db, `workouts/${u.uid}`))).val() ?? {};
     const coachUid = getProfile()?.coachUid;
