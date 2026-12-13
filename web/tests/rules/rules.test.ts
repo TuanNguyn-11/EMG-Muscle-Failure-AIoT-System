@@ -265,3 +265,18 @@ describe('v2: điều khiển thiết bị', () => {
     await assertSucceeds(db('s1').ref(`devices/${DEV}/control`).remove());
   });
 });
+
+describe('phiên v8 theo tài khoản', () => {
+  for (const path of ['v8Live', 'v8Sessions']) {
+    it(path + ' chỉ chủ sở hữu ghi; HLV đã liên kết đọc được', async () => {
+      const db = (uid:string) => env.authenticatedContext(uid).database();
+      await env.withSecurityRulesDisabled(ctx => ctx.database().ref('users/student/profile').set({coachUid:'coach'}));
+      const key = 'users/student/' + path + '/run01';
+      await assertSucceeds(db('student').ref(key).set({duration:10}));
+      await assertSucceeds(db('coach').ref(key).get());
+      await assertFails(db('other').ref(key).get());
+      await assertFails(anon().ref(key).get());
+      await assertFails(db('coach').ref(key).set({duration:20}));
+    });
+  }
+});

@@ -1,4 +1,5 @@
 // Khung SPA: thanh tab, chọn trang theo hash + trạng thái đăng nhập, menu người dùng.
+import { showMonitor, showV8History } from './v8Team';
 import { logout } from './account';
 import { initAuthPages } from './authPage';
 import { showGoals } from './goalsPage';
@@ -21,7 +22,7 @@ const TITLES: Record<Page, string> = {
   home: 'Trang chủ', monitor: 'Giám sát', history: 'Lịch sử', goals: 'Mục tiêu', students: 'Học viên', settings: 'Cài đặt',
 };
 
-let monitorLoaded = false;
+
 let shown: Page | null = null;
 
 function render() {
@@ -32,11 +33,6 @@ function render() {
     return;
   }
   const page = r.page;
-  if (page === 'monitor' && !monitorLoaded) {
-    monitorLoaded = true;
-    void import('./live'); // 3D + Firebase live chỉ chạy khi người đã đăng nhập mở Giám sát
-  }
-
   document.querySelectorAll<HTMLElement>('main[data-page]').forEach((el) => (el.hidden = el.dataset.page !== page));
   document.body.dataset.route = page; // không dùng data-page trên body: vòng trên sẽ ẩn nhầm cả body
   document.title = `${TITLES[page]} · EMG Muscle Failure`;
@@ -49,6 +45,8 @@ function render() {
     $<HTMLAnchorElement>('viewing-goals').href = `#/goals?u=${viewing}`;
     void studentName(viewing).then((n) => ($('viewing-name').textContent = n));
   }
+  showMonitor(page === 'monitor', session.state === 'user' ? getUser()?.uid : undefined);
+  showV8History(page === 'history' && !r.param ? viewing ?? getUser()?.uid : undefined);
   if (page === 'history') showHistory(r.param, viewing);
   if (page === 'goals') showGoals(viewing);
   if (page === 'students') showStudents();

@@ -71,7 +71,20 @@ export class Arm3D {
   private intensity = 0;
   private lastT = performance.now();
 
-  constructor(private readonly container: HTMLElement) {
+  private liveBones: THREE.Object3D[] = [];
+  onRenderedAngle?: (time: number, degrees: number) => void;
+  private wrist?: THREE.Object3D;
+  private readonly jointPoints = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] as const;
+  private restWorld: THREE.Quaternion[] = [];
+  private basis = new THREE.Quaternion();
+  private targets: THREE.Quaternion[] = [];
+
+  setPose(pair: number[][] | null) {
+    this.targets = (pair ?? []).map(([w,x,y,z]) =>
+      this.basis.clone().multiply(new THREE.Quaternion(x,y,z,w)).multiply(this.basis.clone().invert()));
+  }
+
+  constructor(private readonly container: HTMLElement, private readonly sensorMode = false) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     container.prepend(this.renderer.domElement);
@@ -214,7 +227,7 @@ export class Arm3D {
     const draco = new DRACOLoader(); // bộ giải nén đi kèm three, Vite tự đóng gói
     let model: THREE.Group;
     try {
-      model = (await new GLTFLoader().setDRACOLoader(draco).loadAsync(`${base}models/body.glb`)).scene;
+      model = (await new GLTFLoader().setDRACOLoader(draco).loadAsync(`${base}models/${this.sensorMode ? 'v8' : 'body'}.glb`)).scene;
     } catch (err) {
       console.warn('Không nạp được body.glb, dùng người dựng bằng khối.', err);
       return;
@@ -239,7 +252,7 @@ export class Arm3D {
       m.material = isBiceps ? this.bicepsMat : skin;
       m.frustumCulled = false; // khung bao của lưới có xương không theo tư thế gập
     });
-    if (!bicepsMesh) return console.warn('body.glb thiếu vật liệu biceps_r, dùng người dựng bằng khối.');
+    if (!bicepsMesh && !this.sensorMode) return console.warn('body.glb thiếu vật liệu biceps_r, dùng người dựng bằng khối.');
 
     // Chuẩn hoá: cao 1,75 (cùng cỡ người dựng bằng khối), chân chạm sàn y = 0, đứng giữa cảnh.
     model.updateMatrixWorld(true);
@@ -254,6 +267,23 @@ export class Arm3D {
 
     // Mô hình ở tư thế chữ T: hạ hai cánh tay xuống, hơi chếch ra ngoài cho khỏi chạm hông.
     const upperL = bone('upper_armL'), foreL = bone('forearmL');
+    if (this.sensorMode && upperL && foreL) {
+      const up = new THREE.Vector3(0,1,0);
+      const left = upperL.getWorldPosition(new THREE.Vector3()).sub(upper.getWorldPosition(new THREE.Vector3()));
+      left.y = 0;
+      left.normalize();
+      // Calibrated frame is left, back, up. Three.js uses a right-handed scene.
+      const back = up.clone().cross(left).normalize();
+      this.basis.setFromRotationMatrix(new THREE.Matrix4().makeBasis(left,back,up));
+      this.liveBones = [upper,fore];
+      this.wrist = hand;
+      this.restWorld = this.liveBones.map(b => b.getWorldQuaternion(new THREE.Quaternion()));
+      aimBone(upperL, foreL, new THREE.Vector3(ARM_SPLAY,-1,0));
+      fallback.forEach(o => this.scene.remove(o));
+      this.camera.position.set(-2.3,1.4,2.5);
+      this.container.dataset.model = 'ready';
+      return;
+    }
     aimBone(upper, fore, new THREE.Vector3(-ARM_SPLAY, -1, 0));
     if (upperL && foreL) aimBone(upperL, foreL, new THREE.Vector3(ARM_SPLAY, -1, 0));
 
@@ -261,7 +291,7 @@ export class Arm3D {
     //   d = hướng bắp tay (vuông góc cánh tay trên), v = cẳng tay; gập = quay v về phía d ⇒ trục = v × d.
     const S = upper.getWorldPosition(new THREE.Vector3());
     const E = fore.getWorldPosition(new THREE.Vector3());
-    const B = centroid([bicepsMesh], () => true);
+    const B = centroid([bicepsMesh!], () => true);
     const isHand = (m: THREE.SkinnedMesh, i: number) => dominantBone(m, i) === hand;
     let H = centroid(skinned, isHand);
     const up = E.clone().sub(S);
@@ -343,8 +373,25 @@ export class Arm3D {
       this.bend.setFromAxisAngle(this.foreArm.axis, -elbowRotationX(this.angle));
       this.foreArm.bone.quaternion.copy(this.foreArm.rest).multiply(this.bend);
     }
+    this.liveBones.forEach((bone,i) => {
+      const delta = this.targets[i];
+      if (!delta) return;
+      const desired = bone.parent!.getWorldQuaternion(new THREE.Quaternion()).invert()
+        .multiply(delta).multiply(this.restWorld[i]!);
+      bone.quaternion.slerp(desired, instant ? 1 : 1-Math.exp(-dt/50));
+      bone.updateMatrixWorld(true);
+    });
     this.applyColor();
     this.controls.update(); // cần cho enableDamping
     this.renderer.render(this.scene, this.camera);
+    if (this.onRenderedAngle && this.wrist && this.targets.length === 2) {
+      const [shoulder, elbow, wrist] = this.jointPoints;
+      this.liveBones[0]!.getWorldPosition(shoulder);
+      this.liveBones[1]!.getWorldPosition(elbow);
+      this.wrist.getWorldPosition(wrist);
+      const lower = wrist.sub(elbow);
+      const upper = elbow.sub(shoulder);
+      this.onRenderedAngle(performance.now(), THREE.MathUtils.radToDeg(upper.angleTo(lower)));
+    }
   }
 }
