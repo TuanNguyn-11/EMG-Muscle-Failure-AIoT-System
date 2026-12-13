@@ -1,6 +1,6 @@
 // Đăng ký / đăng nhập / Google / quên mật khẩu / tạo hồ sơ. Mật khẩu chỉ đi qua Firebase Auth.
 import {
-  createUserWithEmailAndPassword, GoogleAuthProvider, sendPasswordResetEmail,
+  createUserWithEmailAndPassword, GoogleAuthProvider, browserPopupRedirectResolver, sendPasswordResetEmail,
   signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile,
 } from 'firebase/auth';
 import { ref, serverTimestamp, set } from 'firebase/database';
@@ -24,7 +24,7 @@ export async function register(name: string, email: string, password: string, ro
 }
 
 export const login = (email: string, password: string) => signInWithEmailAndPassword(auth, email.trim(), password);
-export const loginWithGoogle = () => signInWithPopup(auth, new GoogleAuthProvider());
+export const loginWithGoogle = () => signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver);
 // url = "Continue" trên trang đặt lại mật khẩu của Firebase ⇒ quay về Đăng nhập (dùng khi chưa đặt được Action URL riêng)
 export const resetPassword = (email: string) =>
   sendPasswordResetEmail(auth, email.trim(), { url: `${location.origin}/#/login`, handleCodeInApp: false });

@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { connectAuthEmulator, getAuth } from 'firebase/auth';
+import { browserLocalPersistence, browserSessionPersistence, connectAuthEmulator, indexedDBLocalPersistence, initializeAuth } from 'firebase/auth';
 import { connectDatabaseEmulator, getDatabase } from 'firebase/database';
 
 // Khi dev dùng project "demo-emg": tiền tố demo- khiến SDK chỉ chạy với emulator, không chạm project thật.
@@ -18,7 +18,8 @@ const config = import.meta.env.DEV
 
 const app = initializeApp(config);
 export const db = getDatabase(app);
-export const auth = getAuth(app);
+// Như getAuth() nhưng không gắn popupRedirectResolver: bộ đăng nhập Google (iframe ~130 KB) chỉ nạp khi người dùng bấm, xem account.ts / settings.ts.
+export const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence] });
 auth.languageCode = 'vi';
 if (import.meta.env.DEV) {
   connectDatabaseEmulator(db, '127.0.0.1', 9000);
